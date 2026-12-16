@@ -2,15 +2,19 @@
 
 An offline Android video player built around your own local videos: a smart library, a player with gestures and precision tools, saved Moments, and a small Studio that makes new files without touching the originals.
 
-**Status: early build, not yet tested on a device.** The debug APK builds on GitHub Actions, but nobody has run it on a phone or emulator yet. Expect rough edges. [FEATURES.md](FEATURES.md) lists every part of the specification and what is actually done.
+**Status: early build.** Every push builds an optimised APK on GitHub Actions, installs it on an Android 14 emulator and taps around at random; the build fails if the app crashes or freezes. It has been tried on one phone, where the older debug build felt laggy, which the current build addresses. Expect rough edges. [FEATURES.md](FEATURES.md) lists every part of the specification and what is actually done.
 
 ## Get the APK
 
 1. Open the [Actions tab](../../actions/workflows/android.yml) and pick the newest green run on `main`.
-2. Download the `parallax-debug-apk` artifact (you need to be signed in to GitHub) and unzip it.
-3. Install `app-debug.apk` on an Android 8.0 or newer device. Android will ask you to allow installs from that source.
+2. Download the `parallax-apk` artifact (you need to be signed in to GitHub) and unzip it.
+3. Install `app-release.apk` on an Android 8.0 or newer device. Android will ask you to allow installs from that source.
 
-It is a debug build signed with the standard debug key, so it is for testing only.
+If an older Parallax build is installed, uninstall it once first: the older builds were signed with a different key, so Android refuses to install over them. After that, new builds install over each other and keep your library and settings.
+
+The signing key is made by CI and kept in this repository's Actions cache, so it stays the same between builds. GitHub drops that cache after 7 days without a build; the next APK then needs one more uninstall. To keep one key for good, store a keystore as the repository secrets `PARALLAX_KEYSTORE_B64` (the file, base64) and `PARALLAX_KEYSTORE_PASSWORD`, with the key alias `parallax`.
+
+If the app closes unexpectedly, it offers the details on the next launch with a **Copy details** button. Nothing is sent anywhere.
 
 ## What works in the code today
 
@@ -41,10 +45,10 @@ The specification is large. The biggest missing pieces are the rest of section 1
 Requirements: JDK 17 and the Android SDK (AGP downloads the platform it needs).
 
 ```
-./gradlew :core:test :app:assembleDebug
+./gradlew :core:test :app:assembleRelease
 ```
 
-The APK lands in `app/build/outputs/apk/debug/`.
+The APK lands in `app/build/outputs/apk/release/`. Without the `PARALLAX_KEYSTORE` environment variables it is signed with your local debug key.
 
 - Kotlin 2.5, AGP 9.5, Gradle 9.6, compileSdk 37.1, targetSdk 37, minSdk 26.
 - `core` is a plain Kotlin module with the query engine, command parser, subtitle parser, watch-range math and Discover rules. It also holds analysis, queue, colour, audio-mix and vault-encryption logic, with 58 unit tests.

@@ -2,7 +2,8 @@
 
 Updated 2026-12-16.
 
-1. Done: `:app:assembleDebug` is green on GitHub Actions and uploads `parallax-debug-apk`. Latest green commits add Parallel Reality, Video Microscope, Shadow Room, audio delay, levelling, night mode and voice focus, Focus Lens, the live spectrum and level meters, and smart playlists.
-2. Install the debug APK on an emulator, walk every screen (including Picture, Audio, Subtitle lab and Private Space), and record what breaks in FEATURES.md.
-3. Next features: M3U import and export for playlists, Personal Memory Graph (14.5), external audio track, per-video audio delay.
-4. Add tests for `LibraryRepository`, `PlayerController` history recording and the vault import path.
+1. Done: CI builds the R8 release APK (`parallax-apk`) and runs it on an Android 14 emulator with random taps (job `emulator-check`). Latest work: a performance pass after the user found the debug build laggy and buggy on their phone (see FEATURES row 30), and a crash log offered on the next launch.
+2. Waiting on the user: which screens still feel slow or broken on the new build, and any crash details they copy. Fix those first.
+3. Then: the Personal Memory Graph screen (core logic is done), M3U import and export, external audio track, per-video audio delay.
+4. Performance still to do: an app-specific baseline profile (needs a Macrobenchmark run on the emulator job), and checking Focus Lens, Parallel Reality and Video Microscope, which decode frames themselves.
+5. Add tests for `LibraryRepository`, `PlayerController` history recording and the vault import path.
