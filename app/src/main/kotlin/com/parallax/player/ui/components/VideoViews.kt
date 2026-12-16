@@ -24,6 +24,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.parallax.core.timeline.TimeMicroscope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,15 +103,31 @@ fun VideoCard(
 ) {
     val p = LocalPalette.current
     val base = if (width != null) modifier.width(width) else modifier
-    Column(base.combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+    val duration = video.facts.durationMs ?: 0L
+    var scrub by remember(video.id) { mutableStateOf<Float?>(null) }
+    Column(base) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspect)
                 .clip(RoundedCornerShape(10.dp))
-                .progressLine(video.facts.progressFraction, video.facts.watchedFraction, p.accent),
+                .livingThumbnail(enabled = duration > 0, onClick = onClick, onLongClick = onLongClick, onScrub = { scrub = it })
+                .progressLine(
+                    scrub ?: video.facts.progressFraction,
+                    if (scrub != null) 0f else video.facts.watchedFraction,
+                    p.accent,
+                ),
         ) {
             VideoThumbnail(video.uri, video.posterFrameMs(), Modifier.fillMaxSize())
+            scrub?.let { f ->
+                val at = TimeMicroscope.livingFrame(f, duration)
+                VideoThumbnail(video.uri, at, Modifier.fillMaxSize())
+                Text(
+                    Formatters.duration(at), style = HudNumerals, color = Color.White,
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
+                )
+            }
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
@@ -127,7 +148,7 @@ fun VideoCard(
                 )
             }
         }
-        if (showMeta) {
+        if (showMeta) Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
             Text(
                 video.title,
                 style = MaterialTheme.typography.titleSmall,

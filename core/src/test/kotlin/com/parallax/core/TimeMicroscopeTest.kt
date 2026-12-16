@@ -36,4 +36,12 @@ class TimeMicroscopeTest {
         assertEquals(listOf(0L, 40L, 80L, 120L), TimeMicroscope.cells(level, 0, 10_000))
         assertEquals(1_330L, TimeMicroscope.shift(level, 1_010, 1, 10_000))
     }
+
+    @Test fun livingFramesSnapToSteps() {
+        assertEquals(1_000L, TimeMicroscope.livingFrame(0f, 80_000))
+        assertEquals(1_000L, TimeMicroscope.livingFrame(0.02f, 80_000))
+        assertEquals(79_000L, TimeMicroscope.livingFrame(1f, 80_000))
+        assertEquals(41_000L, TimeMicroscope.livingFrame(0.5f, 80_000))
+        assertEquals(0L, TimeMicroscope.livingFrame(0.5f, 0))
+    }
 }

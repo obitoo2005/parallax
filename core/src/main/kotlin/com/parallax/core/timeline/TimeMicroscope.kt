@@ -65,4 +65,14 @@ object TimeMicroscope {
         val by = level.frameStepMs?.let { (it * CELLS).roundToLong() } ?: level.spanMs
         return (centerMs + direction * by).coerceIn(0, (durationMs - 1).coerceAtLeast(0))
     }
+
+    /**
+     * The frame a Living Thumbnail shows for a finger at [fraction] across it. Positions snap to
+     * [steps] points so scrubbing back and forth reuses frames already decoded.
+     */
+    fun livingFrame(fraction: Float, durationMs: Long, steps: Int = 40): Long {
+        if (durationMs <= 0) return 0
+        val i = (fraction.coerceIn(0f, 1f) * steps).toInt().coerceAtMost(steps - 1)
+        return (durationMs * (2L * i + 1) / (2L * steps)).coerceIn(0, durationMs - 1)
+    }
 }
