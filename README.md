@@ -26,13 +26,15 @@ It is a debug build signed with the standard debug key, so it is for testing onl
 - **Picture:** brightness, contrast, exposure, gamma, saturation, hue, temperature, tint, night viewing, color modes and color-vision help, mirror and flip, with hold-to-compare and presets. Display only, the file never changes.
 - **Audio:** balance, mono and channel swap processed inside the app, plus the device's own equalizer and loudness boost where the phone offers them.
 - **Subtitle lab:** delay and frame-rate fixes for loaded subtitle files, save an adjusted copy, a second subtitle line, and pause, repeat or copy each line.
-- **Private Space:** an encrypted vault (AES-256-GCM, key bound to a PIN or password and to this phone) with protected names and thumbnails, auto-lock and screenshot blocking. Originals are deleted only after the encrypted copy is checked and you agree.
+- **Time Microscope and Living Thumbnails:** hold the seek bar for a filmstrip that zooms down to single frames; hold a video card and slide to look through it.
+- **Playlists:** whole videos or just a time range of them, played in order or saved as one new video.
+- **Private Space:** an encrypted vault (AES-256-GCM, key bound to a PIN or password and to this phone) with protected names and thumbnails, auto-lock, screenshot blocking and fingerprint or face unlock on Android 11 and newer. Originals are deleted only after the encrypted copy is checked and you agree.
 
 The app has no internet permission and no account. Nothing leaves the device.
 
 ## Not done yet
 
-The specification is large. The biggest missing pieces are the rest of section 14 (Time Microscope, Living Thumbnails, Parallel Reality and others), on-device AI, biometric unlock, playlists UI, sharpness and LUTs, audio delay and normalization, widgets, and any device or UI testing. See [FEATURES.md](FEATURES.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+The specification is large. The biggest missing pieces are the rest of section 14 (Parallel Reality, Video Microscope, Shadow Room and others), on-device AI, smart playlists, sharpness and LUTs, audio delay and normalization, widgets, and any device or UI testing. See [FEATURES.md](FEATURES.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Build it yourself
 
