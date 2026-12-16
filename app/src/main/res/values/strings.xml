@@ -1059,4 +1059,15 @@
     <string name="focus_action_smaller">Make box smaller</string>
     <string name="cd_focus_frame">Frame with the focus box</string>
     <string name="cd_focus_crop">Zoomed view of the box</string>
+    <string name="spectrum_title">Spectrum and levels</string>
+    <string name="spectrum_note">Measured from the sound Parallax plays, after the mix, levelling and delay above. Device effects below are applied later and don\'t show here. The display can run a little ahead of what you hear.</string>
+    <string name="spectrum_over_video">Show spectrum over the video</string>
+    <string name="spectrum_low">30 Hz</string>
+    <string name="spectrum_mid">1 kHz</string>
+    <string name="spectrum_high">16 kHz</string>
+    <string name="spectrum_left">L</string>
+    <string name="spectrum_right">R</string>
+    <string name="spectrum_db">%1$.1f dB</string>
+    <string name="spectrum_silent">Silent</string>
+    <string name="cd_spectrum">Live sound spectrum and level meters</string>
 </resources>

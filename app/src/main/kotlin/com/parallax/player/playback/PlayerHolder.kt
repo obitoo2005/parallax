@@ -42,6 +42,9 @@ class PlayerHolder @Inject constructor(
     /** Audio delay sync, applied after each seek. */
     val audioDelay = AudioDelayProcessor()
 
+    /** Copies the processed sound for the spectrum and level meters while they are on screen. */
+    val audioTap = AudioTapProcessor()
+
     val isCreated: Boolean get() = instance != null
 
     val player: ExoPlayer
@@ -55,7 +58,7 @@ class PlayerHolder @Inject constructor(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(context)
-                .setAudioProcessors(arrayOf<AudioProcessor>(stereoMix, dynamics, audioDelay))
+                .setAudioProcessors(arrayOf<AudioProcessor>(stereoMix, dynamics, audioDelay, audioTap))
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .build()

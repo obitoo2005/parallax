@@ -188,6 +188,9 @@ class PlayerController @Inject constructor(
 
     val player: ExoPlayer get() = holder.player
 
+    /** The processed sound, for the spectrum and level meters. */
+    val audioTap: AudioTapProcessor get() = holder.audioTap
+
     // History tracking for the current item.
     private var segmentStart: Long = -1
     private var lastTickPos: Long = 0

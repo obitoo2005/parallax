@@ -95,6 +95,8 @@ data class AppSettings(
     val audioDelayMs: Int = 0,
     val dynamicsMode: com.parallax.core.audio.DynamicsMode = com.parallax.core.audio.DynamicsMode.OFF,
     val voiceFocus: Boolean = false,
+    /** Draws the live spectrum over the video. */
+    val showSpectrum: Boolean = false,
 )
 
 @Singleton
@@ -149,6 +151,7 @@ class SettingsRepository @Inject constructor(
         val audioDelay = intPreferencesKey("audio_delay_ms")
         val dynamics = stringPreferencesKey("dynamics_mode")
         val voiceFocus = booleanPreferencesKey("voice_focus")
+        val showSpectrum = booleanPreferencesKey("show_spectrum")
         val eqEnabled = booleanPreferencesKey("eq_enabled")
         val eqLevels = stringPreferencesKey("eq_levels")
         val loudness = intPreferencesKey("loudness_gain_mb")
@@ -210,6 +213,7 @@ class SettingsRepository @Inject constructor(
             p[K.audioDelay] = n.audioDelayMs.coerceIn(-com.parallax.core.audio.AudioDelay.MAX_MS, com.parallax.core.audio.AudioDelay.MAX_MS)
             p[K.dynamics] = n.dynamicsMode.name
             p[K.voiceFocus] = n.voiceFocus
+            p[K.showSpectrum] = n.showSpectrum
             p[K.eqEnabled] = n.eqEnabled
             p[K.eqLevels] = n.eqLevels
             p[K.loudness] = n.loudnessGainMb.coerceIn(0, 2000)
@@ -271,6 +275,7 @@ class SettingsRepository @Inject constructor(
             audioDelayMs = p[K.audioDelay] ?: result.audioDelayMs,
             dynamicsMode = enumOr(p[K.dynamics], result.dynamicsMode),
             voiceFocus = p[K.voiceFocus] ?: result.voiceFocus,
+            showSpectrum = p[K.showSpectrum] ?: result.showSpectrum,
             eqEnabled = p[K.eqEnabled] ?: result.eqEnabled,
             eqLevels = p[K.eqLevels] ?: result.eqLevels,
             loudnessGainMb = p[K.loudness] ?: result.loudnessGainMb,

@@ -380,6 +380,14 @@ fun PlayerScreen(
 
         if (!bridge.inPictureInPicture) {
             SubtitleOverlay(overlay, settings.subtitleStyle, liftForControls = controlsVisible && !locked)
+            if (settings.showSpectrum && shadow == null) {
+                com.parallax.player.ui.audio.SpectrumAnalyzer(
+                    viewModel.controller.audioTap,
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.6f)
+                        .padding(bottom = if (controlsVisible && !locked) 132.dp else 12.dp),
+                    bands = 48, height = 40.dp, compact = true, color = Color.White.copy(alpha = 0.8f),
+                )
+            }
 
             // Gesture layer sits above the picture and below the controls.
             Box(Modifier.fillMaxSize().playerGestures(enabled = true, handler = gestures))

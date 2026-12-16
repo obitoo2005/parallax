@@ -128,6 +128,15 @@ internal fun ColumnScope.AudioPanel(state: PlaybackUiState, settings: AppSetting
             vm.updateSettings { it.copy(voiceFocus = on) }
         }
 
+        // Live analysis of the processed sound.
+        HorizontalDivider(color = p.hairline, modifier = Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.spectrum_title), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
+        Text(stringResource(R.string.spectrum_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        com.parallax.player.ui.audio.SpectrumAnalyzer(vm.controller.audioTap, Modifier.padding(top = 8.dp))
+        ToggleRow(stringResource(R.string.spectrum_over_video), settings.showSpectrum) { on ->
+            vm.updateSettings { it.copy(showSpectrum = on) }
+        }
+
         // Device effects.
         HorizontalDivider(color = p.hairline, modifier = Modifier.padding(vertical = 8.dp))
         Text(stringResource(R.string.audio_eq), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
