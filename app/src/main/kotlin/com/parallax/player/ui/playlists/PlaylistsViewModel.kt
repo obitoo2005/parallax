@@ -32,10 +32,25 @@ import javax.inject.Inject
 class PlaylistsViewModel @Inject constructor(
     private val repo: PlaylistRepository,
     private val library: LibraryRepository,
+    private val smartStore: com.parallax.player.data.settings.SmartPlaylistStore,
 ) : ViewModel() {
     /** Null while loading. */
     val playlists: StateFlow<List<PlaylistSummary>?> =
         repo.observePlaylists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Saved smart playlists with how many videos match each now. Null while loading. */
+    val smart: StateFlow<List<SmartSummary>?> =
+        kotlinx.coroutines.flow.combine(smartStore.playlists, library.videos) { list, videos ->
+            val facts = videos.map { it.facts }
+            val now = System.currentTimeMillis()
+            list.map { sp -> SmartSummary(sp, com.parallax.core.library.SmartPlaylists.evaluate(facts, sp, now).size) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Saves a suggested smart playlist under [name] (its name in the user's language). */
+    fun addSuggestion(sp: com.parallax.core.library.SmartPlaylist, name: String, then: (String) -> Unit) = viewModelScope.launch {
+        smartStore.save(sp.copy(name = name))
+        then(sp.id)
+    }
 
     fun create(name: String, then: (Long) -> Unit = {}) = viewModelScope.launch {
         if (name.isNotBlank()) then(repo.create(name))
@@ -56,6 +71,8 @@ class PlaylistsViewModel @Inject constructor(
         done(true)
     }
 }
+
+data class SmartSummary(val playlist: com.parallax.core.library.SmartPlaylist, val count: Int)
 
 data class ExportState(val progress: Int? = null, val message: String? = null)
 

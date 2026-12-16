@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
@@ -61,9 +62,16 @@ import com.parallax.player.ui.components.VideoThumbnail
 import com.parallax.player.ui.theme.LocalPalette
 
 @Composable
-fun PlaylistsScreen(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: PlaylistsViewModel = hiltViewModel()) {
+fun PlaylistsScreen(
+    onBack: () -> Unit,
+    onOpen: (Long) -> Unit,
+    onOpenSmart: (String) -> Unit = {},
+    onNewSmart: () -> Unit = {},
+    viewModel: PlaylistsViewModel = hiltViewModel(),
+) {
     val p = LocalPalette.current
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val smart by viewModel.smart.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -72,16 +80,28 @@ fun PlaylistsScreen(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Playl
             IconButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, stringResource(R.string.playlist_new), tint = p.textPrimary) }
         }
         val list = playlists
+        val smartList = smart
         when {
-            list == null -> LoadingState()
-            list.isEmpty() -> MessageState(
-                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                title = stringResource(R.string.playlists_empty_title),
-                body = stringResource(R.string.playlists_empty_body),
-                primaryLabel = stringResource(R.string.playlist_new),
-                onPrimary = { creating = true },
-            )
+            list == null || smartList == null -> LoadingState()
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    SmartSection(smartList, onOpenSmart, onNewSmart) { sp, name -> viewModel.addSuggestion(sp, name, onOpenSmart) }
+                }
+                item {
+                    Text(
+                        stringResource(R.string.playlists_manual_title), style = MaterialTheme.typography.titleSmall, color = p.textPrimary,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+                if (list.isEmpty()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface).padding(16.dp)) {
+                            Text(stringResource(R.string.playlists_empty_title), style = MaterialTheme.typography.bodyLarge, color = p.textPrimary)
+                            Text(stringResource(R.string.playlists_empty_body), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                            TextButton(onClick = { creating = true }) { Text(stringResource(R.string.playlist_new)) }
+                        }
+                    }
+                }
                 items(list, key = { it.playlist.id }) { s ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface)
@@ -102,6 +122,55 @@ fun PlaylistsScreen(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Playl
         NameDialog(stringResource(R.string.playlist_new), "", onDismiss = { creating = false }) { name ->
             viewModel.create(name) { onOpen(it) }
             creating = false
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun SmartSection(
+    list: List<SmartSummary>,
+    onOpen: (String) -> Unit,
+    onNew: () -> Unit,
+    onAddSuggestion: (com.parallax.core.library.SmartPlaylist, String) -> Unit,
+) {
+    val p = LocalPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.smart_title), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.weight(1f))
+            TextButton(onClick = onNew) { Text(stringResource(R.string.smart_new)) }
+        }
+        Text(stringResource(R.string.smart_intro), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        list.forEach { s ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface)
+                    .clickable { onOpen(s.playlist.id) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = p.accent)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(s.playlist.name, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        pluralStringResource(R.plurals.smart_videos, s.count, s.count) + " · " + rulesSummary(s.playlist),
+                        style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        val saved = list.map { it.playlist.id }.toSet()
+        val offers = com.parallax.core.library.SmartPlaylists.suggestions.filter { it.id !in saved }
+        if (offers.isNotEmpty()) {
+            Text(stringResource(R.string.smart_suggestions), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                offers.forEach { sp ->
+                    val name = suggestionNameRes(sp.id)?.let { stringResource(it) } ?: sp.name
+                    androidx.compose.material3.AssistChip(
+                        onClick = { onAddSuggestion(sp, name) },
+                        label = { Text(name) },
+                        leadingIcon = { Icon(Icons.Rounded.Add, null) },
+                    )
+                }
+            }
         }
     }
 }

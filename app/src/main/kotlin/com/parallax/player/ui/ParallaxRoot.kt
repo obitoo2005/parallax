@@ -5,6 +5,8 @@ import com.parallax.player.ui.navigation.TimeMachineRoute
 import com.parallax.player.ui.navigation.VaultRoute
 import com.parallax.player.ui.navigation.PlaylistsRoute
 import com.parallax.player.ui.navigation.PlaylistRoute
+import com.parallax.player.ui.navigation.SmartPlaylistRoute
+import com.parallax.player.ui.navigation.SmartPlaylistEditRoute
 import com.parallax.player.ui.navigation.ParallelRoute
 import com.parallax.player.ui.navigation.VideoMicroscopeRoute
 import com.parallax.player.ui.navigation.FocusLensRoute
@@ -248,7 +250,32 @@ private fun AppShell(appViewModel: AppViewModel) {
                             TimeMachineScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })
                         }
                         composable<PlaylistsRoute> {
-                            PlaylistsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(PlaylistRoute(it)) })
+                            PlaylistsScreen(
+                                onBack = { nav.popBackStack() },
+                                onOpen = { nav.navigate(PlaylistRoute(it)) },
+                                onOpenSmart = { nav.navigate(SmartPlaylistRoute(it)) },
+                                onNewSmart = { nav.navigate(SmartPlaylistEditRoute()) },
+                            )
+                        }
+                        composable<SmartPlaylistRoute> { entry ->
+                            com.parallax.player.ui.playlists.SmartPlaylistScreen(
+                                playlistId = entry.toRoute<SmartPlaylistRoute>().id,
+                                onBack = { nav.popBackStack() },
+                                onEdit = { nav.navigate(SmartPlaylistEditRoute(it)) },
+                                onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
+                            )
+                        }
+                        composable<SmartPlaylistEditRoute> { entry ->
+                            val editing = entry.toRoute<SmartPlaylistEditRoute>().id
+                            com.parallax.player.ui.playlists.SmartPlaylistEditorScreen(
+                                playlistId = editing,
+                                onBack = { nav.popBackStack() },
+                                onSaved = { id ->
+                                    if (editing.isBlank()) {
+                                        nav.navigate(SmartPlaylistRoute(id)) { popUpTo<SmartPlaylistEditRoute> { inclusive = true } }
+                                    } else nav.popBackStack()
+                                },
+                            )
                         }
                         composable<PlaylistRoute> { entry ->
                             PlaylistDetailScreen(

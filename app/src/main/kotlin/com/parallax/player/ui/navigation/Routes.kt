@@ -29,6 +29,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object VaultRoute
 @Serializable data object PlaylistsRoute
 @Serializable data class PlaylistRoute(val playlistId: Long)
+@Serializable data class SmartPlaylistRoute(val id: String)
+@Serializable data class SmartPlaylistEditRoute(val id: String = "")
 /** [firstVideoId] is -1 when no video is chosen yet. */
 @Serializable data class VideoMicroscopeRoute(val uri: String, val positionMs: Long, val frameRate: Float = 0f)
 @Serializable data class FocusLensRoute(val uri: String, val positionMs: Long)
