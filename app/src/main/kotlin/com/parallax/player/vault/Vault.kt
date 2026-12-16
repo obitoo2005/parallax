@@ -4,9 +4,12 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.hardware.biometrics.BiometricManager
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.util.Base64
 import com.parallax.core.vault.RandomSource
 import com.parallax.core.vault.VaultCorruptException
@@ -34,6 +37,7 @@ import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
+import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,7 +49,7 @@ enum class SecretKind { PIN, PASSWORD }
 sealed interface VaultStatus {
     data object NotSetUp : VaultStatus
     /** [waitUntilMs] is set after repeated wrong attempts. */
-    data class Locked(val kind: SecretKind, val failures: Int, val waitUntilMs: Long) : VaultStatus
+    data class Locked(val kind: SecretKind, val failures: Int, val waitUntilMs: Long, val biometric: Boolean = false) : VaultStatus
     data object Unlocked : VaultStatus
 }
 
@@ -96,6 +100,10 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
     private val _prefs = MutableStateFlow(VaultPrefs())
     val prefs: StateFlow<VaultPrefs> = _prefs.asStateFlow()
 
+    private val _biometric = MutableStateFlow(false)
+    /** True when biometric unlock is turned on. */
+    val biometric: StateFlow<Boolean> = _biometric.asStateFlow()
+
     @Serializable
     data class VaultPrefs(val lockTimeoutSec: Int = 0, val blockScreenshots: Boolean = true)
 
@@ -109,6 +117,8 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
         val failures: Int = 0,
         val waitUntilMs: Long = 0,
         val prefs: VaultPrefs = VaultPrefs(),
+        /** The master key wrapped by [BiometricKey]: IV length, IV, ciphertext. Null when off. */
+        val bio: String? = null,
     )
 
     init {
@@ -116,7 +126,8 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
         dir.listFiles { f -> f.name.endsWith(".part") }?.forEach { it.delete() }
         readMeta()?.let { m ->
             _prefs.value = m.prefs
-            _status.value = VaultStatus.Locked(m.kind, m.failures, m.waitUntilMs)
+            _biometric.value = m.bio != null
+            _status.value = VaultStatus.Locked(m.kind, m.failures, m.waitUntilMs, m.bio != null)
         }
     }
 
@@ -174,7 +185,7 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
                     System.currentTimeMillis() + (30_000L shl (failures - FREE_ATTEMPTS).coerceAtMost(7))
                 } else 0L
                 writeMeta(m.copy(failures = failures, waitUntilMs = wait))
-                _status.value = VaultStatus.Locked(m.kind, failures, wait)
+                _status.value = VaultStatus.Locked(m.kind, failures, wait, m.bio != null)
                 return@withLock false
             }
             if (m.failures != 0) writeMeta(m.copy(failures = 0, waitUntilMs = 0))
@@ -189,7 +200,7 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
         val m = readMeta() ?: return
         master = null
         _items.value = emptyList()
-        _status.value = VaultStatus.Locked(m.kind, m.failures, m.waitUntilMs)
+        _status.value = VaultStatus.Locked(m.kind, m.failures, m.waitUntilMs, m.bio != null)
     }
 
     @Volatile private var pickerOpen = false
@@ -219,8 +230,83 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
                 val inner = DeviceKey.open(unb64(m.wrapped))
                 VaultKeys.open(VaultKeys.derive(old, unb64(m.salt), m.iterations), inner, MASTER_AAD)
             }.getOrNull() ?: return@withLock false
-            writeMeta(wrapMeta(key, new, kind, m.prefs))
+            writeMeta(wrapMeta(key, new, kind, m.prefs).copy(bio = m.bio))
             true
+        }
+    }
+
+    /** Whether this phone has a strong biometric (Class 3) set up. Needs Android 11 or newer. */
+    fun biometricAvailable(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        val bm = context.getSystemService(BiometricManager::class.java) ?: return false
+        return bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    /** A cipher for turning biometric unlock on. The caller authenticates it with BiometricPrompt. */
+    fun biometricEnableCipher(): Cipher? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || master == null) return null
+        return runCatching { BiometricKey.encryptCipher() }.getOrNull()
+    }
+
+    /** Wraps the master key with the authenticated [cipher]. */
+    suspend fun enableBiometric(cipher: Cipher): Boolean = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val key = master ?: return@withLock false
+            val m = readMeta() ?: return@withLock false
+            val sealed = runCatching { cipher.doFinal(key.encoded) }.getOrNull() ?: return@withLock false
+            val iv = cipher.iv
+            writeMeta(m.copy(bio = b64(byteArrayOf(iv.size.toByte()) + iv + sealed)))
+            _biometric.value = true
+            true
+        }
+    }
+
+    sealed interface BiometricStart {
+        data class Ready(val cipher: Cipher) : BiometricStart
+        /** A fingerprint or face was added or removed, so biometric unlock was turned off. */
+        data object Invalidated : BiometricStart
+        data object Unavailable : BiometricStart
+    }
+
+    /** A cipher for unlocking. The caller authenticates it with BiometricPrompt. */
+    suspend fun biometricUnlockCipher(): BiometricStart = withContext(Dispatchers.Default) {
+        val blob = readMeta()?.bio?.let(::unb64) ?: return@withContext BiometricStart.Unavailable
+        if (blob.isEmpty()) return@withContext BiometricStart.Unavailable
+        val ivLen = blob[0].toInt()
+        if (ivLen !in 12..16 || blob.size <= 1 + ivLen) return@withContext BiometricStart.Unavailable
+        try {
+            BiometricStart.Ready(BiometricKey.decryptCipher(blob.copyOfRange(1, 1 + ivLen)))
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            disableBiometric()
+            BiometricStart.Invalidated
+        } catch (e: Exception) {
+            BiometricStart.Unavailable
+        }
+    }
+
+    /** Opens the vault with an authenticated [cipher] from [biometricUnlockCipher]. */
+    suspend fun unlockWithBiometric(cipher: Cipher): Boolean = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val m = readMeta() ?: return@withLock false
+            val blob = m.bio?.let(::unb64) ?: return@withLock false
+            val ivLen = blob[0].toInt()
+            val key = runCatching {
+                VaultKeys.fromBytes(cipher.doFinal(blob, 1 + ivLen, blob.size - 1 - ivLen))
+            }.getOrNull() ?: return@withLock false
+            if (m.failures != 0) writeMeta(m.copy(failures = 0, waitUntilMs = 0))
+            master = key
+            _items.value = loadIndexLocked()
+            _status.value = VaultStatus.Unlocked
+            true
+        }
+    }
+
+    suspend fun disableBiometric() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            readMeta()?.let { writeMeta(it.copy(bio = null)) }
+            BiometricKey.delete()
+            _biometric.value = false
+            (_status.value as? VaultStatus.Locked)?.let { _status.value = it.copy(biometric = false) }
         }
     }
 
@@ -238,6 +324,8 @@ class Vault @Inject constructor(@ApplicationContext private val context: Context
             master = null
             dir.listFiles()?.forEach { it.delete() }
             DeviceKey.delete()
+            BiometricKey.delete()
+            _biometric.value = false
             _items.value = emptyList()
             _prefs.value = VaultPrefs()
             _status.value = VaultStatus.NotSetUp

@@ -1,6 +1,7 @@
 package com.parallax.player.ui.vault
 
 import android.view.WindowManager
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -85,6 +89,27 @@ fun SecureWindow(enabled: Boolean) {
     }
 }
 
+/** Shows the system biometric sheet whenever the view model asks for one. */
+@Composable
+private fun BiometricSheet(vm: VaultViewModel) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+    val request by vm.biometricRequest.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val title = stringResource(R.string.vault_title)
+    val unlockSub = stringResource(R.string.vault_bio_prompt_unlock)
+    val enableSub = stringResource(R.string.vault_bio_prompt_enable)
+    val cancel = stringResource(R.string.vault_bio_use_secret)
+    DisposableEffect(request) {
+        val r = request
+        val signal = r?.let {
+            showBiometricPrompt(context, title, if (it.unlock) unlockSub else enableSub, cancel, it.cipher) { outcome ->
+                vm.onBiometricOutcome(it, outcome)
+            }
+        }
+        onDispose { signal?.cancel() }
+    }
+}
+
 @Composable
 fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: VaultViewModel = hiltViewModel()) {
     val p = LocalPalette.current
@@ -93,6 +118,7 @@ fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: VaultVi
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     SecureWindow(prefs.blockScreenshots || status !is VaultStatus.Unlocked)
+    BiometricSheet(viewModel)
     LifecycleResumeEffect(Unit) {
         viewModel.capturePosition()
         onPauseOrDispose { }
@@ -196,6 +222,13 @@ private fun LockedView(s: VaultStatus.Locked, busy: Boolean, vm: VaultViewModel)
         Button(onClick = { vm.unlock(secret.toCharArray()); secret = "" }, enabled = !busy && waitSec == 0L && secret.isNotEmpty()) {
             Text(stringResource(R.string.vault_unlock))
         }
+        if (s.biometric && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            LaunchedEffect(Unit) { vm.requestBiometricUnlock() }
+            OutlinedButton(onClick = { vm.requestBiometricUnlock() }, enabled = !busy) {
+                Icon(Icons.Rounded.Fingerprint, null)
+                Text(stringResource(R.string.vault_bio_unlock), modifier = Modifier.padding(start = 6.dp))
+            }
+        }
         Text(stringResource(R.string.vault_forgot), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
     }
 }
@@ -280,6 +313,15 @@ private fun UnlockedView(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
                 }
             }
             Toggle(stringResource(R.string.vault_block_screens), prefs.blockScreenshots, stringResource(R.string.vault_block_screens_body)) { vm.setBlockScreenshots(it) }
+            val bioOn by vm.biometric.collectAsStateWithLifecycle()
+            val bioAvailable = remember { vm.biometricAvailable() }
+            if (bioOn || bioAvailable) {
+                Toggle(stringResource(R.string.vault_bio_toggle), bioOn, stringResource(R.string.vault_bio_body)) { on ->
+                    if (on) vm.requestBiometricEnable() else vm.disableBiometric()
+                }
+            } else {
+                Text(stringResource(R.string.vault_bio_none), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(vertical = 6.dp))
+            }
             TextButton(onClick = { changing = true }) { Text(stringResource(R.string.vault_change_secret)) }
             TextButton(onClick = { resetting = true }) { Text(stringResource(R.string.vault_reset), color = p.danger) }
             Text(stringResource(R.string.vault_facts), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)

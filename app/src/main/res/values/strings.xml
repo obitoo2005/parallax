@@ -823,4 +823,14 @@
     <string name="tm_delete">Delete checkpoint</string>
     <string name="setting_time_machine">Time Machine checkpoints</string>
     <string name="setting_time_machine_body">Keeps the last 30 queues you replaced so you can go back.</string>
+    <string name="vault_bio_toggle">Unlock with fingerprint or face</string>
+    <string name="vault_bio_body">Uses a strong fingerprint or face check from Android. If you add or remove a fingerprint or face, this turns off and you need your PIN or password again. Your PIN or password still works.</string>
+    <string name="vault_bio_none">Fingerprint or face unlock needs Android 11 or newer and a strong fingerprint or face set up in your phone\'s settings.</string>
+    <string name="vault_bio_unlock">Use fingerprint or face</string>
+    <string name="vault_bio_prompt_unlock">Unlock Private Space</string>
+    <string name="vault_bio_prompt_enable">Confirm to turn on fingerprint or face unlock</string>
+    <string name="vault_bio_use_secret">Use PIN or password</string>
+    <string name="vault_bio_on">Fingerprint or face unlock is on</string>
+    <string name="vault_bio_unavailable">Fingerprint or face unlock isn\'t available right now. Use your PIN or password.</string>
+    <string name="vault_bio_invalidated">Your fingerprints or face changed, so fingerprint or face unlock was turned off. Unlock with your PIN or password, then turn it on again.</string>
 </resources>

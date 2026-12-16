@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.crypto.Cipher
 import javax.inject.Inject
 
 /** Progress of an import batch: which file of how many, and how far through it. */
@@ -57,6 +58,48 @@ class VaultViewModel @Inject constructor(
     val thumbs: StateFlow<Map<String, ImageBitmap>> = _thumbs.asStateFlow()
 
     fun clearMessage() { _message.value = null }
+
+    val biometric: StateFlow<Boolean> = vault.biometric
+
+    /** A biometric sheet the screen should show. [unlock] is false when turning biometric unlock on. */
+    data class BiometricRequest(val cipher: Cipher, val unlock: Boolean)
+
+    private val _biometricRequest = MutableStateFlow<BiometricRequest?>(null)
+    val biometricRequest: StateFlow<BiometricRequest?> = _biometricRequest.asStateFlow()
+
+    fun biometricAvailable() = vault.biometricAvailable()
+
+    fun requestBiometricUnlock() = viewModelScope.launch {
+        if (_biometricRequest.value != null) return@launch
+        when (val start = vault.biometricUnlockCipher()) {
+            is Vault.BiometricStart.Ready -> _biometricRequest.value = BiometricRequest(start.cipher, unlock = true)
+            Vault.BiometricStart.Invalidated -> _message.value = context.getString(R.string.vault_bio_invalidated)
+            Vault.BiometricStart.Unavailable -> _message.value = context.getString(R.string.vault_bio_unavailable)
+        }
+    }
+
+    fun requestBiometricEnable() {
+        val cipher = vault.biometricEnableCipher()
+        if (cipher == null) _message.value = context.getString(R.string.vault_bio_unavailable)
+        else _biometricRequest.value = BiometricRequest(cipher, unlock = false)
+    }
+
+    fun disableBiometric() = run { vault.disableBiometric() }
+
+    fun onBiometricOutcome(request: BiometricRequest, outcome: BiometricOutcome) {
+        _biometricRequest.value = null
+        when (outcome) {
+            BiometricOutcome.Cancelled -> Unit
+            is BiometricOutcome.Error -> _message.value = outcome.message.ifBlank { context.getString(R.string.vault_bio_unavailable) }
+            is BiometricOutcome.Success -> run {
+                if (request.unlock) {
+                    if (!vault.unlockWithBiometric(outcome.cipher)) _message.value = context.getString(R.string.vault_bio_unavailable)
+                } else {
+                    _message.value = context.getString(if (vault.enableBiometric(outcome.cipher)) R.string.vault_bio_on else R.string.vault_bio_unavailable)
+                }
+            }
+        }
+    }
 
     fun setUp(secret: CharArray, kind: SecretKind) = run {
         vault.setUp(secret, kind)
