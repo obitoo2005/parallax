@@ -1,0 +1,626 @@
+package com.parallax.player.ui.player
+
+import android.app.Activity
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.ClosedCaption
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.VideocamOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.parallax.core.format.Formatters
+import com.parallax.player.LocalActivityBridge
+import com.parallax.player.R
+import com.parallax.player.data.settings.ControlMode
+import com.parallax.player.data.settings.VideoSurfaceKind
+import com.parallax.player.ui.components.MessageState
+import com.parallax.player.ui.theme.HudNumerals
+import com.parallax.player.ui.theme.LocalPalette
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+/** How the picture fills the screen. */
+enum class FitMode { FIT, FILL, STRETCH, RATIO_16_9, RATIO_4_3, RATIO_21_9 }
+
+enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY }
+
+/** What the centre HUD is showing during a gesture. */
+private sealed interface Hud {
+    data class Seek(val targetMs: Long, val deltaMs: Long) : Hud
+    data class Brightness(val percent: Int) : Hud
+    data class Volume(val percent: Int) : Hud
+    data class Zoom(val percent: Int) : Hud
+    data class Boost(val speed: Float) : Hud
+    data class DoubleTap(val forward: Boolean, val seconds: Int) : Hud
+}
+
+@Composable
+fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val moments by viewModel.videoMoments.collectAsStateWithLifecycle()
+    val watched by viewModel.watched.collectAsStateWithLifecycle()
+    val dialogue by viewModel.dialogue.collectAsStateWithLifecycle()
+    val bridge = LocalActivityBridge.current
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
+    val palette = LocalPalette.current
+    val snackbar = remember { SnackbarHostState() }
+    val c = viewModel.controller
+
+    var controlsVisible by remember { mutableStateOf(true) }
+    var locked by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(PlayerPanel.NONE) }
+    var fit by remember { mutableStateOf(FitMode.FIT) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var hud by remember { mutableStateOf<Hud?>(null) }
+    var interactionTick by remember { mutableIntStateOf(0) }
+    var ambientColor by remember { mutableStateOf<Color?>(null) }
+    var scrubPreviewMs by remember { mutableLongStateOf(-1L) }
+
+    // region Window: immersive, keep screen on, orientation, PiP bridge
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val insets = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insets?.hide(WindowInsetsCompat.Type.systemBars())
+        bridge.playerVisible = true
+        bridge.onBridgeChanged()
+        val originalOrientation = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        onDispose {
+            insets?.show(WindowInsetsCompat.Type.systemBars())
+            window?.attributes = window?.attributes?.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+            activity?.requestedOrientation = originalOrientation
+            bridge.playerVisible = false
+            bridge.onBridgeChanged()
+        }
+    }
+    LaunchedEffect(state.isPlaying, settings.autoPip, state.aspectRatio) {
+        bridge.playing = state.isPlaying
+        bridge.autoPip = settings.autoPip
+        bridge.aspectRatio = state.aspectRatio
+        bridge.onBridgeChanged()
+    }
+    DisposableEffect(state.isPlaying, settings.keepScreenOn) {
+        view.keepScreenOn = state.isPlaying && settings.keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+    // Auto-rotate to match the video once its size is known.
+    LaunchedEffect(state.videoWidth, state.videoHeight, settings.autoRotate) {
+        if (settings.autoRotate && state.videoWidth > 0 && state.videoHeight > 0 && activity != null) {
+            activity.requestedOrientation = if (state.aspectRatio >= 1f) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        }
+    }
+    // endregion
+
+    // Auto-hide controls while playing.
+    LaunchedEffect(controlsVisible, state.isPlaying, interactionTick, panel) {
+        if (controlsVisible && state.isPlaying && panel == PlayerPanel.NONE) {
+            delay(3_500)
+            controlsVisible = false
+        }
+    }
+    LaunchedEffect(hud) { if (hud != null && hud !is Hud.Boost) { delay(900); hud = null } }
+    LaunchedEffect(Unit) { viewModel.messageFlow.collect { snackbar.showSnackbar(it) } }
+
+    // Cinematic Atmosphere: sample the picture's average colour about once a second.
+    LaunchedEffect(settings.ambientLight, settings.surfaceKind, state.hasMedia) {
+        ambientColor = null
+        if (!settings.ambientLight || settings.surfaceKind != VideoSurfaceKind.TEXTURE) return@LaunchedEffect
+        while (true) {
+            c.captureFrame()?.let { bmp -> ambientColor = Color(averageColor(bmp)); bmp.recycle() }
+            delay(1_000)
+        }
+    }
+
+    val subtitleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::loadSubtitle)
+    }
+
+    BackHandler(enabled = panel != PlayerPanel.NONE || locked) {
+        if (panel != PlayerPanel.NONE) panel = PlayerPanel.NONE
+    }
+
+    if (!state.hasMedia) {
+        Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+            MessageState(
+                icon = Icons.Rounded.VideocamOff,
+                title = stringResource(R.string.player_nothing_title),
+                body = stringResource(R.string.player_nothing_body),
+                primaryLabel = stringResource(R.string.action_back),
+                onPrimary = onClose,
+            )
+        }
+        return
+    }
+
+    val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val currentState by rememberUpdatedState(state)
+    val currentSettings by rememberUpdatedState(settings)
+    var volumeAccumulator by remember { mutableFloatStateOf(0f) }
+    var preBoostSpeed by remember { mutableFloatStateOf(1f) }
+
+    val gestures = remember(c, activity) {
+        object : PlayerGestureHandler {
+            override fun onTap() {
+                controlsVisible = !controlsVisible
+                interactionTick++
+            }
+            override fun onDoubleTap(side: Side) {
+                if (locked || !currentSettings.gestureDoubleTap) { onTap(); return }
+                val seconds = currentSettings.doubleTapSeekSeconds
+                when (side) {
+                    Side.LEFT -> { c.seekBy(-seconds * 1000L); hud = Hud.DoubleTap(false, seconds) }
+                    Side.RIGHT -> { c.seekBy(seconds * 1000L); hud = Hud.DoubleTap(true, seconds) }
+                    Side.CENTER -> c.togglePlay()
+                }
+                if (currentSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            override fun onLongPressStart() {
+                if (locked || !currentSettings.gestureLongPressBoost || !currentState.isPlaying) return
+                preBoostSpeed = currentState.speed
+                c.setSpeed(currentSettings.longPressSpeed)
+                hud = Hud.Boost(currentSettings.longPressSpeed)
+                if (currentSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            override fun onLongPressEnd() {
+                if (hud is Hud.Boost) { c.setSpeed(preBoostSpeed); hud = null }
+            }
+            override fun onHorizontalDragStart() { scrubPreviewMs = currentState.positionMs }
+            override fun onHorizontalDrag(totalFraction: Float) {
+                if (locked || !currentSettings.gestureSeek || !currentState.hasDuration) return
+                // A full-width swipe covers 90 seconds or the whole video if shorter.
+                val span = minOf(90_000L, currentState.durationMs)
+                val delta = (totalFraction * span).toLong()
+                val target = (currentState.positionMs + delta).coerceIn(0, currentState.durationMs)
+                scrubPreviewMs = target
+                hud = Hud.Seek(target, target - currentState.positionMs)
+            }
+            override fun onHorizontalDragEnd(cancelled: Boolean) {
+                if (!cancelled && scrubPreviewMs >= 0 && hud is Hud.Seek) c.seekTo(scrubPreviewMs)
+                scrubPreviewMs = -1
+            }
+            override fun onVerticalDrag(side: Side, deltaFraction: Float) {
+                if (locked) return
+                val leftIsBrightness = !currentSettings.leftHanded
+                val brightnessSide = if (leftIsBrightness) Side.LEFT else Side.RIGHT
+                if (side == brightnessSide && currentSettings.gestureBrightness) {
+                    val window = activity?.window ?: return
+                    val lp = window.attributes
+                    val current = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
+                    val next = (current + deltaFraction).coerceIn(0.01f, 1f)
+                    lp.screenBrightness = next
+                    window.attributes = lp
+                    hud = Hud.Brightness((next * 100).roundToInt())
+                } else if (side != brightnessSide && currentSettings.gestureVolume) {
+                    val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                    volumeAccumulator += deltaFraction * max
+                    val steps = volumeAccumulator.toInt()
+                    if (steps != 0) {
+                        volumeAccumulator -= steps
+                        val v = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) + steps).coerceIn(0, max)
+                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
+                    }
+                    hud = Hud.Volume((audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max).roundToInt())
+                }
+            }
+            override fun onVerticalDragEnd() { volumeAccumulator = 0f }
+            override fun onZoom(zoomChange: Float, panChange: Offset) {
+                if (locked || !currentSettings.gestureZoom) return
+                zoom = (zoom * zoomChange).coerceIn(1f, 6f)
+                pan = if (zoom <= 1f) Offset.Zero else pan + panChange
+                hud = Hud.Zoom((zoom * 100).roundToInt())
+            }
+            override fun onZoomEnd() {}
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // Ambient glow behind a letterboxed picture.
+        ambientColor?.let { glow ->
+            val intensity by animateFloatAsState(settings.ambientIntensity, label = "ambient")
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.radialGradient(listOf(glow.copy(alpha = 0.55f * intensity), Color.Transparent)),
+                ),
+            )
+        }
+
+        BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+            val screenRatio = maxWidth / maxHeight
+            val videoRatio = when (fit) {
+                FitMode.RATIO_16_9 -> 16f / 9f
+                FitMode.RATIO_4_3 -> 4f / 3f
+                FitMode.RATIO_21_9 -> 21f / 9f
+                else -> state.aspectRatio
+            }
+            val surfaceModifier = when (fit) {
+                FitMode.STRETCH -> Modifier.fillMaxSize()
+                FitMode.FILL -> if (videoRatio > screenRatio) Modifier.requiredSize(maxHeight * videoRatio, maxHeight)
+                    else Modifier.requiredSize(maxWidth, maxWidth / videoRatio)
+                else -> Modifier.aspectRatio(videoRatio)
+            }
+            VideoSurface(
+                controller = c,
+                kind = settings.surfaceKind,
+                modifier = surfaceModifier.graphicsLayer {
+                    scaleX = zoom; scaleY = zoom
+                    translationX = pan.x; translationY = pan.y
+                },
+            )
+        }
+
+        if (!bridge.inPictureInPicture) {
+            SubtitleOverlay(state.cues, settings.subtitleStyle, liftForControls = controlsVisible && !locked)
+
+            // Gesture layer sits above the picture and below the controls.
+            Box(Modifier.fillMaxSize().playerGestures(enabled = true, handler = gestures))
+
+            hud?.let { HudBubble(it, Modifier.align(Alignment.Center)) }
+            if (state.isBuffering) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = Color.White, strokeWidth = 2.dp)
+            }
+
+            if (locked) {
+                AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterStart)) {
+                    IconButton(
+                        onClick = { locked = false; interactionTick++ },
+                        modifier = Modifier.safeDrawingPadding().padding(16.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
+                    ) { Icon(Icons.Rounded.Lock, stringResource(R.string.cd_unlock), tint = Color.White) }
+                }
+            } else {
+                AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                    Controls(
+                        state = state,
+                        mode = settings.controlMode,
+                        skipSeconds = settings.skipSeconds,
+                        watched = watched,
+                        momentPositions = moments.map { it.startMs },
+                        scrubPreviewMs = scrubPreviewMs,
+                        onBack = onClose,
+                        onPanel = { panel = it; interactionTick++ },
+                        onLock = { locked = true; interactionTick++ },
+                        onFit = { fit = FitMode.entries[(fit.ordinal + 1) % FitMode.entries.size]; zoom = 1f; pan = Offset.Zero; interactionTick++ },
+                        fit = fit,
+                        onRotate = {
+                            activity?.requestedOrientation = if (activity?.resources?.configuration?.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            interactionTick++
+                        },
+                        onPip = { activity?.let { enterPip(it, state.aspectRatio) } },
+                        onMoment = { viewModel.saveMoment(palette.accent.toArgb()); interactionTick++ },
+                        onSeekPreview = { scrubPreviewMs = it; interactionTick++ },
+                        onSeekCommit = { c.seekTo(it); scrubPreviewMs = -1 },
+                        controller = c,
+                    )
+                }
+            }
+
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 80.dp))
+
+            state.error?.let { message ->
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f))) {
+                    MessageState(
+                        icon = Icons.Rounded.VideocamOff,
+                        title = stringResource(R.string.player_error_title),
+                        body = message,
+                        primaryLabel = stringResource(R.string.action_retry),
+                        onPrimary = { c.clearError(); c.player.prepare(); c.play() },
+                        secondaryLabel = if (state.hasNext) stringResource(R.string.player_skip_to_next) else stringResource(R.string.action_back),
+                        onSecondary = { c.clearError(); if (state.hasNext) c.next() else onClose() },
+                    )
+                }
+            }
+        }
+    }
+
+    if (panel != PlayerPanel.NONE) {
+        PlayerPanelSheet(
+            panel = panel,
+            state = state,
+            settings = settings,
+            dialogue = dialogue,
+            viewModel = viewModel,
+            onLoadSubtitle = { subtitleLauncher.launch(arrayOf("application/x-subrip", "text/vtt", "text/*", "application/octet-stream", "*/*")) },
+            onOpenPanel = { panel = it },
+            onDismiss = { panel = PlayerPanel.NONE },
+        )
+    }
+}
+
+private fun enterPip(activity: Activity, ratio: Float) {
+    val r = ratio.coerceIn(1f / 2.39f, 2.39f)
+    runCatching {
+        activity.enterPictureInPictureMode(
+            android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(android.util.Rational((r * 1000).toInt(), 1000))
+                .build(),
+        )
+    }
+}
+
+@Composable
+private fun HudBubble(hud: Hud, modifier: Modifier = Modifier) {
+    val text = when (hud) {
+        is Hud.Seek -> "${Formatters.duration(hud.targetMs)}\n${if (hud.deltaMs >= 0) "+" else "−"}${Formatters.duration(kotlin.math.abs(hud.deltaMs))}"
+        is Hud.Brightness -> stringResource(R.string.hud_brightness, hud.percent)
+        is Hud.Volume -> stringResource(R.string.hud_volume, hud.percent)
+        is Hud.Zoom -> stringResource(R.string.hud_zoom, hud.percent)
+        is Hud.Boost -> stringResource(R.string.hud_boost, hud.speed.toString())
+        is Hud.DoubleTap -> stringResource(if (hud.forward) R.string.hud_forward else R.string.hud_back, hud.seconds)
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = Color.White,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.6f))
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+    )
+}
+
+@Composable
+private fun Controls(
+    state: com.parallax.player.playback.PlaybackUiState,
+    mode: ControlMode,
+    skipSeconds: Int,
+    watched: List<com.parallax.core.timeline.TimeRange>,
+    momentPositions: List<Long>,
+    scrubPreviewMs: Long,
+    onBack: () -> Unit,
+    onPanel: (PlayerPanel) -> Unit,
+    onLock: () -> Unit,
+    onFit: () -> Unit,
+    fit: FitMode,
+    onRotate: () -> Unit,
+    onPip: () -> Unit,
+    onMoment: () -> Unit,
+    onSeekPreview: (Long) -> Unit,
+    onSeekCommit: (Long) -> Unit,
+    controller: com.parallax.player.playback.PlayerController,
+) {
+    val minimal = mode == ControlMode.MINIMAL
+    val cinema = mode == ControlMode.CINEMA
+    val precision = mode == ControlMode.PRECISION
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = if (cinema) 0.35f else 0.6f),
+                0.22f to Color.Transparent,
+                0.7f to Color.Transparent,
+                1f to Color.Black.copy(alpha = if (cinema) 0.45f else 0.7f),
+            ),
+        ),
+    ) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            // Top bar
+            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = Color.White) }
+                Text(
+                    state.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!minimal) {
+                    IconButton(onClick = { onPanel(PlayerPanel.SUBTITLES) }) { Icon(Icons.Rounded.ClosedCaption, stringResource(R.string.cd_subtitles), tint = Color.White) }
+                    IconButton(onClick = { onPanel(PlayerPanel.AUDIO) }) { Icon(Icons.Rounded.Audiotrack, stringResource(R.string.cd_audio), tint = Color.White) }
+                    IconButton(onClick = { onPanel(PlayerPanel.SPEED) }) { Icon(Icons.Rounded.Speed, stringResource(R.string.cd_speed), tint = Color.White) }
+                }
+                IconButton(onClick = { onPanel(PlayerPanel.MORE) }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more), tint = Color.White) }
+            }
+            Spacer(Modifier.weight(1f))
+            // Centre transport
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!minimal) {
+                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    IconButton(onClick = { controller.seekBy(-skipSeconds * 1000L) }) { Icon(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), tint = Color.White, modifier = Modifier.size(32.dp)) }
+                }
+                IconButton(
+                    onClick = controller::togglePlay,
+                    modifier = Modifier.size(72.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+                ) {
+                    Icon(
+                        when {
+                            state.isEnded -> Icons.Rounded.Replay
+                            state.playWhenReady -> Icons.Rounded.Pause
+                            else -> Icons.Rounded.PlayArrow
+                        },
+                        stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
+                        tint = Color.White,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+                if (!minimal) {
+                    IconButton(onClick = { controller.seekBy(skipSeconds * 1000L) }) { Icon(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    IconButton(onClick = controller::next, enabled = state.hasNext) {
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(32.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            // Bottom: precision tools, seek bar, actions
+            if (precision) PrecisionStrip(state, controller)
+            val shownPosition = if (scrubPreviewMs >= 0) scrubPreviewMs else state.positionMs
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (precision) Formatters.precise(shownPosition) else Formatters.duration(shownPosition),
+                    style = HudNumerals, color = Color.White,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    Formatters.duration(if (state.hasDuration) state.durationMs else null),
+                    style = HudNumerals, color = Color.White.copy(alpha = 0.75f),
+                )
+            }
+            SeekBar(
+                positionMs = shownPosition,
+                durationMs = if (state.hasDuration) state.durationMs else 0,
+                bufferedMs = state.bufferedMs,
+                watched = if (cinema) emptyList() else watched,
+                markers = if (cinema) emptyList() else momentPositions,
+                abStart = state.abStartMs,
+                abEnd = state.abEndMs,
+                onPreview = onSeekPreview,
+                onCommit = onSeekCommit,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+            if (!minimal) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.cd_lock), tint = Color.White) }
+                    IconButton(onClick = onFit) { Icon(Icons.Rounded.AspectRatio, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), tint = Color.White) }
+                    IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.cd_rotate), tint = Color.White) }
+                    Spacer(Modifier.weight(1f))
+                    if (state.sleepAtMs != null || state.sleepAfterCurrent) {
+                        IconButton(onClick = { onPanel(PlayerPanel.SLEEP) }) { Icon(Icons.Rounded.Bedtime, stringResource(R.string.cd_sleep), tint = LocalPalette.current.accent) }
+                    }
+                    if (state.speed != 1f) {
+                        Text("${state.speed}×", style = HudNumerals, color = LocalPalette.current.accent, modifier = Modifier.padding(end = 8.dp))
+                    }
+                    IconButton(onClick = onMoment) { Icon(Icons.Rounded.BookmarkAdd, stringResource(R.string.cd_save_moment), tint = Color.White) }
+                    IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.cd_pip), tint = Color.White) }
+                }
+            } else {
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrecisionStrip(state: com.parallax.player.playback.PlaybackUiState, controller: com.parallax.player.playback.PlayerController) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PrecisionButton(stringResource(R.string.precision_frame_back)) { controller.stepFrame(false) }
+        PrecisionButton(stringResource(R.string.precision_frame_forward)) { controller.stepFrame(true) }
+        PrecisionButton(
+            when {
+                state.abStartMs == null -> stringResource(R.string.precision_set_a)
+                state.abEndMs == null -> stringResource(R.string.precision_set_b)
+                else -> stringResource(R.string.precision_clear_ab)
+            },
+        ) { if (state.abStartMs != null && state.abEndMs != null) controller.clearAb() else controller.setAbPoint() }
+        Spacer(Modifier.weight(1f))
+        val d = state.decoder
+        Text(
+            listOfNotNull(
+                state.frameRate?.let { Formatters.frameRate(it) },
+                stringResource(R.string.precision_dropped, d.droppedFrames),
+            ).joinToString(" · "),
+            style = HudNumerals,
+            color = Color.White.copy(alpha = 0.8f),
+        )
+    }
+}
+
+@Composable
+private fun PrecisionButton(label: String, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(onClick = onClick) { Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge) }
+}
+
+fun FitMode.labelRes(): Int = when (this) {
+    FitMode.FIT -> R.string.fit_fit
+    FitMode.FILL -> R.string.fit_fill
+    FitMode.STRETCH -> R.string.fit_stretch
+    FitMode.RATIO_16_9 -> R.string.fit_16_9
+    FitMode.RATIO_4_3 -> R.string.fit_4_3
+    FitMode.RATIO_21_9 -> R.string.fit_21_9
+}

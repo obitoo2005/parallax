@@ -1,0 +1,243 @@
+package com.parallax.player.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.parallax.core.command.Destination
+import com.parallax.player.ActivityBridge
+import com.parallax.player.LocalActivityBridge
+import com.parallax.player.data.media.MediaPermissions
+import com.parallax.player.ui.command.CommandPalette
+import com.parallax.player.ui.components.AccessActions
+import com.parallax.player.ui.components.LocalAccessActions
+import com.parallax.player.ui.components.LocalCommandLauncher
+import com.parallax.player.ui.components.MiniPlayer
+import com.parallax.player.ui.discover.DiscoverScreen
+import com.parallax.player.ui.library.DetailsScreen
+import com.parallax.player.ui.library.LibraryScreen
+import com.parallax.player.ui.moments.MomentsScreen
+import com.parallax.player.ui.navigation.CapabilitiesRoute
+import com.parallax.player.ui.navigation.DetailsRoute
+import com.parallax.player.ui.navigation.DiscoverRoute
+import com.parallax.player.ui.navigation.HistoryRoute
+import com.parallax.player.ui.navigation.LibraryRoute
+import com.parallax.player.ui.navigation.MomentsRoute
+import com.parallax.player.ui.navigation.PlaybackSettingsRoute
+import com.parallax.player.ui.navigation.PlayerRoute
+import com.parallax.player.ui.navigation.SpaceRoute
+import com.parallax.player.ui.navigation.StudioRoute
+import com.parallax.player.ui.navigation.TopDestination
+import com.parallax.player.ui.player.PlayerScreen
+import com.parallax.player.ui.space.CapabilitiesScreen
+import com.parallax.player.ui.space.HistoryScreen
+import com.parallax.player.ui.space.PlaybackSettingsScreen
+import com.parallax.player.ui.space.SpaceScreen
+import com.parallax.player.ui.studio.StudioScreen
+import com.parallax.player.ui.theme.LocalPalette
+import com.parallax.player.ui.theme.ParallaxTheme
+import com.parallax.player.ui.theme.Palettes
+
+@Composable
+fun ParallaxRoot(appViewModel: AppViewModel, bridge: ActivityBridge) {
+    val settings by appViewModel.settings.collectAsStateWithLifecycle()
+    val s = settings ?: run {
+        // DataStore answers in milliseconds; keep the window black until then.
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+        return
+    }
+    ParallaxTheme(Palettes.byKey(s.themeKey), reduceMotion = s.reduceMotion) {
+        CompositionLocalProvider(LocalActivityBridge provides bridge) {
+            AppShell(appViewModel)
+        }
+    }
+}
+
+@Composable
+private fun AppShell(appViewModel: AppViewModel) {
+    val context = LocalContext.current
+    val palette = LocalPalette.current
+    val nav = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    val playback by appViewModel.playback.collectAsStateWithLifecycle()
+    var paletteOpen by rememberSaveable { mutableStateOf(false) }
+    var deniedBefore by rememberSaveable { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.none { it }) deniedBefore = true
+        appViewModel.refreshLibrary()
+    }
+    val openFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let(appViewModel::handleExternal)
+    }
+    val accessActions = AccessActions(
+        requestAccess = { permissionLauncher.launch(MediaPermissions.requestable()) },
+        openFile = { openFileLauncher.launch(arrayOf("video/*")) },
+        openAppSettings = {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        },
+        deniedBefore = deniedBefore,
+    )
+
+    LaunchedEffect(Unit) {
+        appViewModel.eventFlow.collect { event ->
+            when (event) {
+                AppEvent.OpenPlayer -> nav.navigate(PlayerRoute) { launchSingleTop = true }
+                is AppEvent.Navigate -> nav.navigateTo(event.destination)
+                is AppEvent.Message -> snackbar.showSnackbar(event.text)
+            }
+        }
+    }
+
+    val backStack by nav.currentBackStackEntryAsState()
+    val destination = backStack?.destination
+    val onPlayer = destination?.hasRoute(PlayerRoute::class) == true
+    val currentTop = TopDestination.entries.firstOrNull { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+
+    CompositionLocalProvider(
+        LocalCommandLauncher provides { paletteOpen = true },
+        LocalAccessActions provides accessActions,
+    ) {
+        Row(Modifier.fillMaxSize().background(palette.background)) {
+            if (wide && !onPlayer && currentTop != null) {
+                NavigationRail(containerColor = palette.background, modifier = Modifier.statusBarsPadding()) {
+                    TopDestination.entries.forEach { top ->
+                        NavigationRailItem(
+                            selected = top == currentTop,
+                            onClick = { nav.navigateTop(top) },
+                            icon = { Icon(top.icon, contentDescription = null) },
+                            label = { Text(stringResource(top.label)) },
+                            colors = NavigationRailItemDefaults.colors(indicatorColor = palette.accent.copy(alpha = 0.16f)),
+                        )
+                    }
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    NavHost(nav, startDestination = DiscoverRoute, modifier = Modifier.fillMaxSize()) {
+                        composable<DiscoverRoute> {
+                            DiscoverScreen(onOpenDetails = { nav.navigate(DetailsRoute(it)) }, onPlay = appViewModel::play)
+                        }
+                        composable<LibraryRoute> {
+                            LibraryScreen(onOpenDetails = { nav.navigate(DetailsRoute(it)) }, onPlay = appViewModel::play)
+                        }
+                        composable<MomentsRoute> { MomentsScreen(onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } }) }
+                        composable<StudioRoute> { StudioScreen() }
+                        composable<SpaceRoute> {
+                            SpaceScreen(
+                                onOpenCapabilities = { nav.navigate(CapabilitiesRoute) },
+                                onOpenPlaybackSettings = { nav.navigate(PlaybackSettingsRoute) },
+                                onOpenHistory = { nav.navigate(HistoryRoute) },
+                                onRescan = appViewModel::refreshLibrary,
+                            )
+                        }
+                        composable<CapabilitiesRoute> { CapabilitiesScreen(onBack = { nav.popBackStack() }) }
+                        composable<PlaybackSettingsRoute> { PlaybackSettingsScreen(onBack = { nav.popBackStack() }) }
+                        composable<HistoryRoute> { HistoryScreen(onBack = { nav.popBackStack() }) }
+                        composable<DetailsRoute> { entry ->
+                            DetailsScreen(
+                                videoId = entry.toRoute<DetailsRoute>().videoId,
+                                onBack = { nav.popBackStack() },
+                                onPlay = { v -> appViewModel.play(listOf(v), 0) },
+                            )
+                        }
+                        composable<PlayerRoute> { PlayerScreen(onClose = { nav.popBackStack() }) }
+                    }
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                }
+                if (!onPlayer && playback.hasMedia) {
+                    MiniPlayer(
+                        state = playback,
+                        onOpen = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
+                        onToggle = appViewModel::togglePlay,
+                        onNext = appViewModel::next,
+                        onClose = appViewModel::closePlayback,
+                    )
+                }
+                if (!wide && !onPlayer && currentTop != null) {
+                    NavigationBar(containerColor = palette.background, tonalElevation = 0.dp) {
+                        TopDestination.entries.forEach { top ->
+                            NavigationBarItem(
+                                selected = top == currentTop,
+                                onClick = { nav.navigateTop(top) },
+                                icon = { Icon(top.icon, contentDescription = null) },
+                                label = { Text(stringResource(top.label)) },
+                                colors = NavigationBarItemDefaults.colors(indicatorColor = palette.accent.copy(alpha = 0.16f)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (paletteOpen) {
+            CommandPalette(onRun = appViewModel::runCommand, onDismiss = { paletteOpen = false })
+        }
+    }
+}
+
+private fun NavHostController.navigateTop(top: TopDestination) {
+    navigate(top.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+private fun NavHostController.navigateTo(destination: Destination) {
+    when (destination) {
+        Destination.DISCOVER -> navigateTop(TopDestination.DISCOVER)
+        Destination.LIBRARY -> navigateTop(TopDestination.LIBRARY)
+        Destination.MOMENTS -> navigateTop(TopDestination.MOMENTS)
+        Destination.STUDIO -> navigateTop(TopDestination.STUDIO)
+        Destination.SPACE -> navigateTop(TopDestination.SPACE)
+        Destination.DEVICE_CAPABILITIES -> navigate(CapabilitiesRoute) { launchSingleTop = true }
+    }
+}

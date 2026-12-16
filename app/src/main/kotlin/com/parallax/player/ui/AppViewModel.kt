@@ -1,0 +1,209 @@
+package com.parallax.player.ui
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.parallax.core.command.Command
+import com.parallax.core.command.CommandParser
+import com.parallax.core.command.ControlModeName
+import com.parallax.core.command.Destination
+import com.parallax.core.discover.SurpriseMe
+import com.parallax.core.discover.SurpriseRules
+import com.parallax.core.query.LibraryQuery
+import com.parallax.core.query.LibraryQueryEngine
+import com.parallax.player.R
+import com.parallax.player.data.media.MediaAccess
+import com.parallax.player.data.repo.LibraryRepository
+import com.parallax.player.data.repo.LibraryVideo
+import com.parallax.player.data.repo.ScanState
+import com.parallax.player.data.settings.AppSettings
+import com.parallax.player.data.settings.ControlMode
+import com.parallax.player.data.settings.SettingsRepository
+import com.parallax.player.playback.PlaybackUiState
+import com.parallax.player.playback.PlayerController
+import com.parallax.player.ui.navigation.UiRequests
+import com.parallax.player.ui.theme.Palettes
+import com.parallax.player.work.WorkScheduler
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.Calendar
+import javax.inject.Inject
+
+/** What the root UI should do after an intent or a command. */
+sealed interface AppEvent {
+    data object OpenPlayer : AppEvent
+    data class Navigate(val destination: Destination) : AppEvent
+    data class Message(val text: String) : AppEvent
+}
+
+@HiltViewModel
+class AppViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val library: LibraryRepository,
+    private val settingsRepository: SettingsRepository,
+    private val controller: PlayerController,
+    private val requests: UiRequests,
+) : ViewModel() {
+
+    val settings: StateFlow<AppSettings?> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val access: StateFlow<MediaAccess> = library.access
+    val scanState: StateFlow<ScanState> = library.scanState
+    val playback: StateFlow<PlaybackUiState> = controller.state
+
+    private val events = Channel<AppEvent>(Channel.BUFFERED)
+    val eventFlow: Flow<AppEvent> = events.receiveAsFlow()
+
+    private val parser = CommandParser(Palettes.spokenNames)
+
+    init {
+        library.startObservingMediaStore()
+        WorkScheduler.schedulePeriodicScan(context)
+        refreshLibrary()
+    }
+
+    /** Called on start and after the permission dialog: re-reads access and rescans. */
+    fun refreshLibrary() {
+        library.refreshAccess()
+        viewModelScope.launch {
+            library.scan()
+            WorkScheduler.enqueueProbe(context)
+        }
+    }
+
+    fun handleExternal(uri: Uri) {
+        viewModelScope.launch {
+            val known = library.findByUri(uri)
+            if (known != null) controller.playVideos(listOf(known)) else controller.playExternal(uri)
+            events.send(AppEvent.OpenPlayer)
+        }
+    }
+
+    fun resumeLast() {
+        viewModelScope.launch {
+            val videos = library.videos.first()
+            val last = videos.filter { it.facts.lastWatchedMs != null }.maxByOrNull { it.facts.lastWatchedMs ?: 0 }
+            if (last == null) {
+                events.send(AppEvent.Message(context.getString(R.string.msg_nothing_to_resume)))
+            } else {
+                controller.playVideos(listOf(last))
+                events.send(AppEvent.OpenPlayer)
+            }
+        }
+    }
+
+    fun surpriseMe() {
+        viewModelScope.launch {
+            val videos = library.videos.first()
+            val pick = SurpriseMe.pick(videos.map { it.facts }, SurpriseRules(), System.currentTimeMillis())
+            val video = pick?.let { p -> videos.firstOrNull { it.id == p.id } }
+            if (video == null) {
+                events.send(AppEvent.Message(context.getString(R.string.msg_library_empty_for_surprise)))
+            } else {
+                controller.playVideos(listOf(video))
+                events.send(AppEvent.OpenPlayer)
+            }
+        }
+    }
+
+    /** Runs a command typed into the command palette. Every branch acts on real data. */
+    fun runCommand(text: String) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val startOfToday = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            when (val cmd = parser.parse(text, now, startOfToday)) {
+                is Command.Navigate -> events.send(AppEvent.Navigate(cmd.destination))
+                is Command.SurpriseMe -> surpriseMe()
+                is Command.Rescan -> {
+                    refreshLibrary()
+                    events.send(AppEvent.Message(context.getString(R.string.msg_rescanning)))
+                }
+                is Command.SetTheme -> {
+                    settingsRepository.update { it.copy(themeKey = cmd.themeKey) }
+                    events.send(AppEvent.Message(context.getString(R.string.msg_theme_set, Palettes.byKey(cmd.themeKey).name)))
+                }
+                is Command.SetControlMode -> {
+                    val mode = when (cmd.mode) {
+                        ControlModeName.MINIMAL -> ControlMode.MINIMAL
+                        ControlModeName.CINEMA -> ControlMode.CINEMA
+                        ControlModeName.PRECISION -> ControlMode.PRECISION
+                        ControlModeName.STANDARD -> ControlMode.STANDARD
+                    }
+                    settingsRepository.update { it.copy(controlMode = mode) }
+                    events.send(AppEvent.Message(context.getString(R.string.msg_control_mode_set)))
+                }
+                is Command.OpenStudioTool -> {
+                    requests.openStudioTool(cmd.tool, controller.state.value.videoId)
+                    events.send(AppEvent.Navigate(Destination.STUDIO))
+                }
+                is Command.Resume -> resumeMatching(cmd)
+                is Command.PlayFirst -> playFirst(LibraryQuery(cmd.filter, cmd.sort), cmd.description)
+                is Command.ShowLibrary -> {
+                    requests.showInLibrary(LibraryQuery(cmd.filter, cmd.sort ?: com.parallax.core.query.SortOrder()), cmd.description)
+                    events.send(AppEvent.Navigate(Destination.LIBRARY))
+                }
+                is Command.Unknown -> {
+                    // Fall back to a plain name search, which is honest about what it does.
+                    requests.showInLibrary(
+                        LibraryQuery(com.parallax.core.query.LibraryFilter(text = text.trim())),
+                        context.getString(R.string.msg_name_search, text.trim()),
+                    )
+                    events.send(AppEvent.Navigate(Destination.LIBRARY))
+                }
+            }
+        }
+    }
+
+    private suspend fun resumeMatching(cmd: Command.Resume) {
+        val videos = library.videos.first()
+        val match = videos.filter { v ->
+            val last = v.facts.lastWatchedMs ?: return@filter false
+            !v.facts.completed && (cmd.watchedSinceMs == null || last >= cmd.watchedSinceMs) &&
+                (cmd.watchedBeforeMs == null || last < cmd.watchedBeforeMs)
+        }.maxByOrNull { it.facts.lastWatchedMs ?: 0 }
+        if (match == null) {
+            events.send(AppEvent.Message(context.getString(R.string.msg_nothing_to_resume)))
+        } else {
+            controller.playVideos(listOf(match))
+            events.send(AppEvent.OpenPlayer)
+        }
+    }
+
+    private suspend fun playFirst(query: LibraryQuery, description: String) {
+        val videos = library.videos.first()
+        val byId = videos.associateBy { it.id }
+        val result = LibraryQueryEngine.apply(videos.map { it.facts }, query, System.currentTimeMillis()).mapNotNull { byId[it.id] }
+        if (result.isEmpty()) {
+            events.send(AppEvent.Message(context.getString(R.string.msg_no_match, description)))
+            return
+        }
+        controller.playVideos(result.take(200), 0)
+        events.send(AppEvent.OpenPlayer)
+    }
+
+    fun play(videos: List<LibraryVideo>, index: Int) {
+        viewModelScope.launch {
+            controller.playVideos(videos, index)
+            events.send(AppEvent.OpenPlayer)
+        }
+    }
+
+    fun requestOpenPlayer() {
+        viewModelScope.launch { if (controller.state.value.hasMedia) events.send(AppEvent.OpenPlayer) }
+    }
+
+    fun togglePlay() = controller.togglePlay()
+    fun next() = controller.next()
+    fun closePlayback() = controller.stop()
+}
