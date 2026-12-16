@@ -1,0 +1,46 @@
+# Parallax
+
+An offline Android video player built around your own local videos: a smart library, a player with gestures and precision tools, saved Moments, and a small Studio that makes new files without touching the originals.
+
+**Status: early build, not yet tested on a device.** The debug APK builds on GitHub Actions, but nobody has run it on a phone or emulator yet. Expect rough edges. [FEATURES.md](FEATURES.md) lists every part of the specification and what is actually done.
+
+## Get the APK
+
+1. Open the [Actions tab](../../actions/workflows/android.yml) and pick the newest green run on `main`.
+2. Download the `parallax-debug-apk` artifact (you need to be signed in to GitHub) and unzip it.
+3. Install `app-debug.apk` on an Android 8.0 or newer device. Android will ask you to allow installs from that source.
+
+It is a debug build signed with the standard debug key, so it is for testing only.
+
+## What works in the code today
+
+- **Library:** scans the videos Android shares through MediaStore, reads real metadata (codec, bitrate, HDR, rotation, audio channels, subtitles), and keeps a Room index. Search, 13 sort fields, quick filters, five layouts, details with full file facts. Works with Android 14's "selected photos and videos" access.
+- **Discover:** rows built from your real history, such as continue watching, never opened, on this day and most replayed. No made-up content.
+- **Player:** Media3 ExoPlayer, background playback with a media notification, picture in picture, gestures (seek, brightness, volume, zoom, hold to speed up), four control modes, frame stepping, A-B loop, sleep timer, speed per video, audio and subtitle tracks, external subtitle files, a searchable dialogue list, X-Ray decoder stats, and an ambient color glow.
+- **Ghost Timeline:** remembers which parts of each video you watched and how often.
+- **Moments:** save the current frame, time and subtitle line; edit, search and replay them.
+- **Studio:** trim, extract audio and make a contact sheet. Results are saved as new files under Movies, Music or Pictures in a `Parallax` folder. Saving needs Android 10 or newer.
+- **Space:** nine themes, playback and gesture settings, watch history, hidden videos, history clearing and a device decoder report.
+- **Command palette:** type things like "unwatched 4K videos longer than 20 minutes" or "retro film theme".
+
+The app has no internet permission and no account. Nothing leaves the device.
+
+## Not done yet
+
+The specification is large. The biggest missing pieces are the signature tools (Temporal Lens, Video Genome and most of section 14), on-device AI, a private space, playlists UI, video filters, an equalizer, widgets, and any device or UI testing. See [FEATURES.md](FEATURES.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Build it yourself
+
+Requirements: JDK 17 and the Android SDK (AGP downloads the platform it needs).
+
+```
+./gradlew :core:test :app:assembleDebug
+```
+
+The APK lands in `app/build/outputs/apk/debug/`.
+
+- Kotlin 2.5, AGP 9.5, Gradle 9.6, compileSdk 37.1, targetSdk 37, minSdk 26.
+- `core` is a plain Kotlin module with the query engine, command parser, subtitle parser, watch-range math and Discover rules. It has unit tests.
+- `app` is the Android app: Compose, Hilt, Room, DataStore, WorkManager, Media3, Coil 3.
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The next engineering step is always in [docs/NEXT.md](docs/NEXT.md).
