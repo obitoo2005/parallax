@@ -121,9 +121,9 @@ class SmartPlaylistViewModel @Inject constructor(
 
     fun open(playlistId: String) { id.value = playlistId }
 
-    fun play(index: Int, onStarted: () -> Unit) {
-        val videos = loaded.value?.videos ?: return
-        if (videos.isEmpty()) return
+    fun play(index: Int, onStarted: () -> Unit) = viewModelScope.launch {
+        val videos = loaded.value?.videos ?: return@launch
+        if (videos.isEmpty()) return@launch
         controller.play(videos.map { QueueEntry(it.uri, it.title, it.id) }, index.coerceIn(0, videos.lastIndex))
         onStarted()
     }
