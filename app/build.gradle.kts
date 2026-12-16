@@ -10,7 +10,8 @@ plugins {
 android {
     namespace = "com.parallax.player"
     compileSdk {
-        version = release(37)
+        // Compose 1.13 and Coil 3.7 declare a minimum compileSdk of 37.1.
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
