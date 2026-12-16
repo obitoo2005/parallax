@@ -79,6 +79,10 @@ data class AppSettings(
     val eqLevels: String = "",
     /** Loudness gain in millibels (0 = off). */
     val loudnessGainMb: Int = 0,
+    /** In-app stereo mix: -1 left .. 1 right. */
+    val stereoBalance: Float = 0f,
+    val stereoMono: Boolean = false,
+    val stereoSwap: Boolean = false,
 )
 
 @Singleton
@@ -129,6 +133,9 @@ class SettingsRepository @Inject constructor(
         val eqEnabled = booleanPreferencesKey("eq_enabled")
         val eqLevels = stringPreferencesKey("eq_levels")
         val loudness = intPreferencesKey("loudness_gain_mb")
+        val stereoBalance = floatPreferencesKey("stereo_balance")
+        val stereoMono = booleanPreferencesKey("stereo_mono")
+        val stereoSwap = booleanPreferencesKey("stereo_swap")
     }
 
     val settings: Flow<AppSettings> = store.data.map { read(it) }
@@ -180,6 +187,9 @@ class SettingsRepository @Inject constructor(
             p[K.eqEnabled] = n.eqEnabled
             p[K.eqLevels] = n.eqLevels
             p[K.loudness] = n.loudnessGainMb.coerceIn(0, 2000)
+            p[K.stereoBalance] = n.stereoBalance.coerceIn(-1f, 1f)
+            p[K.stereoMono] = n.stereoMono
+            p[K.stereoSwap] = n.stereoSwap
         }
     }
 
@@ -231,6 +241,9 @@ class SettingsRepository @Inject constructor(
             eqEnabled = p[K.eqEnabled] ?: result.eqEnabled,
             eqLevels = p[K.eqLevels] ?: result.eqLevels,
             loudnessGainMb = p[K.loudness] ?: result.loudnessGainMb,
+            stereoBalance = p[K.stereoBalance] ?: result.stereoBalance,
+            stereoMono = p[K.stereoMono] ?: result.stereoMono,
+            stereoSwap = p[K.stereoSwap] ?: result.stereoSwap,
         )
     }
 

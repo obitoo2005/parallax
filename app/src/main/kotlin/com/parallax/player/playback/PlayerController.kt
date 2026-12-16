@@ -57,6 +57,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.parallax.core.audio.StereoMix
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -209,7 +212,35 @@ class PlayerController @Inject constructor(
     private val visual = VisualEngine()
     private var pictureJob: Job? = null
 
+    // Audio: in-app stereo mix, and the device's own equalizer and loudness effects.
+    private val fx = AudioEffects()
+    private val _audioFx = MutableStateFlow(AudioFxInfo())
+    /** What the device's audio effects offer for the current session. */
+    val audioFx: StateFlow<AudioFxInfo> = _audioFx.asStateFlow()
+
+    init {
+        appScope.launch(Dispatchers.Main) {
+            settings.map { StereoMix(it.stereoBalance, it.stereoMono, it.stereoSwap) }.distinctUntilChanged()
+                .collect { holder.stereoMix.mix = it }
+        }
+        appScope.launch(Dispatchers.Main) {
+            settings.map { Triple(it.eqEnabled, it.eqLevels, it.loudnessGainMb) }.distinctUntilChanged()
+                .collect { (on, levels, gain) -> fx.apply(on, levels, gain) }
+        }
+    }
+
+    private fun attachAudioEffects(sessionId: Int) {
+        _audioFx.value = fx.attach(sessionId)
+        val s = settings.value
+        fx.apply(s.eqEnabled, s.eqLevels, s.loudnessGainMb)
+    }
+
+    /** Band levels of one of the device's equalizer presets, or null if it can't be read. */
+    fun equalizerPresetLevels(index: Int): List<Int>? = fx.presetLevels(index)
+
     private val listener = object : Player.Listener {
+        override fun onAudioSessionIdChanged(audioSessionId: Int) = attachAudioEffects(audioSessionId)
+
         override fun onEvents(player: Player, events: Player.Events) {
             publish()
         }
@@ -307,6 +338,7 @@ class PlayerController @Inject constructor(
         player.addListener(listener)
         player.addAnalyticsListener(analytics)
         listenerAttached = true
+        attachAudioEffects(player.audioSessionId)
         connectSession()
     }
 

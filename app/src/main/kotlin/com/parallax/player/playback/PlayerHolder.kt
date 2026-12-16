@@ -8,6 +8,9 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -26,6 +29,9 @@ class PlayerHolder @Inject constructor(
 ) {
     private var instance: ExoPlayer? = null
 
+    /** In-app stereo processing (balance, mono, swap), shared by every stream the player plays. */
+    val stereoMix = StereoMixProcessor()
+
     val isCreated: Boolean get() = instance != null
 
     val player: ExoPlayer
@@ -33,7 +39,17 @@ class PlayerHolder @Inject constructor(
 
     @OptIn(UnstableApi::class)
     private fun create(): ExoPlayer {
-        val renderers = DefaultRenderersFactory(context)
+        val renderers = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setAudioProcessors(arrayOf<AudioProcessor>(stereoMix))
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .build()
+        }
             // If the preferred hardware decoder fails to initialise, try the next one instead of failing.
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)

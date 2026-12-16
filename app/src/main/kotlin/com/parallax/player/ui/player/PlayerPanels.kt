@@ -72,11 +72,11 @@ fun PlayerPanelSheet(
     onDismiss: () -> Unit,
 ) {
     val p = LocalPalette.current
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = panel == PlayerPanel.DIALOGUE || panel == PlayerPanel.XRAY || panel == PlayerPanel.PICTURE)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = panel == PlayerPanel.DIALOGUE || panel == PlayerPanel.XRAY || panel == PlayerPanel.PICTURE || panel == PlayerPanel.AUDIO)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = p.surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             when (panel) {
-                PlayerPanel.AUDIO -> AudioPanel(state, viewModel)
+                PlayerPanel.AUDIO -> AudioPanel(state, settings, viewModel)
                 PlayerPanel.SUBTITLES -> SubtitlePanel(state, settings, dialogue, viewModel, onLoadSubtitle, onOpenPanel)
                 PlayerPanel.SPEED -> SpeedPanel(state, viewModel)
                 PlayerPanel.SLEEP -> SleepPanel(state, viewModel, onDismiss)
@@ -124,7 +124,7 @@ internal fun ToggleRow(label: String, checked: Boolean, detail: String? = null, 
 }
 
 @Composable
-private fun TrackList(options: List<TrackOption>, onSelect: (TrackOption) -> Unit) {
+internal fun TrackList(options: List<TrackOption>, onSelect: (TrackOption) -> Unit) {
     options.forEach { o ->
         OptionRow(
             label = o.label,
@@ -132,16 +132,6 @@ private fun TrackList(options: List<TrackOption>, onSelect: (TrackOption) -> Uni
             enabled = o.supported,
             detail = if (!o.supported) stringResource(R.string.track_unsupported) else null,
         ) { onSelect(o) }
-    }
-}
-
-@Composable
-private fun ColumnScope.AudioPanel(state: PlaybackUiState, vm: PlayerViewModel) {
-    PanelTitle(stringResource(R.string.panel_audio))
-    if (state.audioTracks.isEmpty()) {
-        Text(stringResource(R.string.panel_audio_none), color = LocalPalette.current.textSecondary)
-    } else {
-        TrackList(state.audioTracks) { vm.selectTrack(C.TRACK_TYPE_AUDIO, it) }
     }
 }
 
