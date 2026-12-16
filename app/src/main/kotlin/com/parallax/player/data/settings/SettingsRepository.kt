@@ -14,6 +14,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 enum class ControlMode { STANDARD, MINIMAL, CINEMA, PRECISION }
+enum class AtmosphereStyle { EDGE_GLOW, GRADIENT, LETTERBOX }
+
 enum class LibraryLayout { GRID, LIST, COMPACT, POSTERS, FOLDERS }
 enum class VideoSurfaceKind {
     /** TextureView: supports zoom, pan, rotation and frame capture. */
@@ -61,6 +63,22 @@ data class AppSettings(
     val librarySortDescending: Boolean = true,
     val libraryLayout: LibraryLayout = LibraryLayout.GRID,
     val reduceMotion: Boolean = false,
+    /** Analyse unanalysed videos while charging. Off by default to spare the battery. */
+    val analyzeInBackground: Boolean = false,
+    /** Scene Deck: skip scenes the user hid. */
+    val skipHiddenScenes: Boolean = true,
+    /** Playback Time Machine: save automatic checkpoints. */
+    val timeMachine: Boolean = true,
+    val atmosphereStyle: AtmosphereStyle = AtmosphereStyle.EDGE_GLOW,
+    /** Cinematic Atmosphere: dims everything but the picture. */
+    val darkRoom: Boolean = false,
+    /** Shadow Room: how dark the surroundings get, 0..1. */
+    val shadowDarkness: Float = 0.85f,
+    val eqEnabled: Boolean = false,
+    /** Equalizer band levels in millibels, comma-separated, or empty for flat. */
+    val eqLevels: String = "",
+    /** Loudness gain in millibels (0 = off). */
+    val loudnessGainMb: Int = 0,
 )
 
 @Singleton
@@ -102,6 +120,15 @@ class SettingsRepository @Inject constructor(
         val sortDesc = booleanPreferencesKey("library_sort_desc")
         val layout = stringPreferencesKey("library_layout")
         val reduceMotion = booleanPreferencesKey("reduce_motion")
+        val analyzeBg = booleanPreferencesKey("analyze_background")
+        val skipHidden = booleanPreferencesKey("skip_hidden_scenes")
+        val timeMachine = booleanPreferencesKey("time_machine")
+        val atmosphere = stringPreferencesKey("atmosphere_style")
+        val darkRoom = booleanPreferencesKey("dark_room")
+        val shadow = floatPreferencesKey("shadow_darkness")
+        val eqEnabled = booleanPreferencesKey("eq_enabled")
+        val eqLevels = stringPreferencesKey("eq_levels")
+        val loudness = intPreferencesKey("loudness_gain_mb")
     }
 
     val settings: Flow<AppSettings> = store.data.map { read(it) }
@@ -144,6 +171,15 @@ class SettingsRepository @Inject constructor(
             p[K.sortDesc] = n.librarySortDescending
             p[K.layout] = n.libraryLayout.name
             p[K.reduceMotion] = n.reduceMotion
+            p[K.analyzeBg] = n.analyzeInBackground
+            p[K.skipHidden] = n.skipHiddenScenes
+            p[K.timeMachine] = n.timeMachine
+            p[K.atmosphere] = n.atmosphereStyle.name
+            p[K.darkRoom] = n.darkRoom
+            p[K.shadow] = n.shadowDarkness.coerceIn(0f, 1f)
+            p[K.eqEnabled] = n.eqEnabled
+            p[K.eqLevels] = n.eqLevels
+            p[K.loudness] = n.loudnessGainMb.coerceIn(0, 2000)
         }
     }
 
@@ -186,6 +222,15 @@ class SettingsRepository @Inject constructor(
             librarySortDescending = p[K.sortDesc] ?: result.librarySortDescending,
             libraryLayout = enumOr(p[K.layout], result.libraryLayout),
             reduceMotion = p[K.reduceMotion] ?: result.reduceMotion,
+            analyzeInBackground = p[K.analyzeBg] ?: result.analyzeInBackground,
+            skipHiddenScenes = p[K.skipHidden] ?: result.skipHiddenScenes,
+            timeMachine = p[K.timeMachine] ?: result.timeMachine,
+            atmosphereStyle = enumOr(p[K.atmosphere], result.atmosphereStyle),
+            darkRoom = p[K.darkRoom] ?: result.darkRoom,
+            shadowDarkness = p[K.shadow] ?: result.shadowDarkness,
+            eqEnabled = p[K.eqEnabled] ?: result.eqEnabled,
+            eqLevels = p[K.eqLevels] ?: result.eqLevels,
+            loudnessGainMb = p[K.loudness] ?: result.loudnessGainMb,
         )
     }
 

@@ -1,5 +1,8 @@
 package com.parallax.player.ui
 
+import com.parallax.player.work.AnalysisScheduler
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -69,6 +72,10 @@ class AppViewModel @Inject constructor(
         library.startObservingMediaStore()
         WorkScheduler.schedulePeriodicScan(context)
         refreshLibrary()
+        viewModelScope.launch {
+            settingsRepository.settings.map { it.analyzeInBackground }.distinctUntilChanged()
+                .collect { AnalysisScheduler.apply(context, it) }
+        }
     }
 
     /** Called on start and after the permission dialog: re-reads access and rescans. */

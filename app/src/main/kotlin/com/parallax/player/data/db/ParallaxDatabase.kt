@@ -1,5 +1,6 @@
 package com.parallax.player.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
@@ -11,9 +12,14 @@ import androidx.room.RoomDatabase
         PlaybackSessionEntity::class,
         PlaylistEntity::class,
         PlaylistEntryEntity::class,
+        VideoAnalysisEntity::class,
+        SceneEditEntity::class,
+        DnaRuleEntity::class,
+        CheckpointEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class ParallaxDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
@@ -21,4 +27,8 @@ abstract class ParallaxDatabase : RoomDatabase() {
     abstract fun momentDao(): MomentDao
     abstract fun sessionDao(): SessionDao
     abstract fun playlistDao(): PlaylistDao
+    abstract fun analysisDao(): AnalysisDao
+    abstract fun sceneEditDao(): SceneEditDao
+    abstract fun dnaRuleDao(): DnaRuleDao
+    abstract fun checkpointDao(): CheckpointDao
 }
