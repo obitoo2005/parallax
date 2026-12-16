@@ -22,12 +22,17 @@ It is a debug build signed with the standard debug key, so it is for testing onl
 - **Studio:** trim, extract audio and make a contact sheet. Results are saved as new files under Movies, Music or Pictures in a `Parallax` folder. Saving needs Android 10 or newer.
 - **Space:** nine themes, playback and gesture settings, watch history, hidden videos, history clearing and a device decoder report.
 - **Command palette:** type things like "unwatched 4K videos longer than 20 minutes" or "retro film theme".
+- **Signature tools:** Temporal Lens (an analysed timeline of scenes, motion, loudness and your watching), Video Genome fingerprints, Similar videos, Echo Moments, Video Teleport (jump to "the quiet part" or a line of dialogue), Quantum Queue, Playback DNA rules, Playback Time Machine checkpoints and Scene Deck.
+- **Picture:** brightness, contrast, exposure, gamma, saturation, hue, temperature, tint, night viewing, color modes and color-vision help, mirror and flip, with hold-to-compare and presets. Display only, the file never changes.
+- **Audio:** balance, mono and channel swap processed inside the app, plus the device's own equalizer and loudness boost where the phone offers them.
+- **Subtitle lab:** delay and frame-rate fixes for loaded subtitle files, save an adjusted copy, a second subtitle line, and pause, repeat or copy each line.
+- **Private Space:** an encrypted vault (AES-256-GCM, key bound to a PIN or password and to this phone) with protected names and thumbnails, auto-lock and screenshot blocking. Originals are deleted only after the encrypted copy is checked and you agree.
 
 The app has no internet permission and no account. Nothing leaves the device.
 
 ## Not done yet
 
-The specification is large. The biggest missing pieces are the signature tools (Temporal Lens, Video Genome and most of section 14), on-device AI, a private space, playlists UI, video filters, an equalizer, widgets, and any device or UI testing. See [FEATURES.md](FEATURES.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+The specification is large. The biggest missing pieces are the rest of section 14 (Time Microscope, Living Thumbnails, Parallel Reality and others), on-device AI, biometric unlock, playlists UI, sharpness and LUTs, audio delay and normalization, widgets, and any device or UI testing. See [FEATURES.md](FEATURES.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Build it yourself
 
@@ -40,7 +45,7 @@ Requirements: JDK 17 and the Android SDK (AGP downloads the platform it needs).
 The APK lands in `app/build/outputs/apk/debug/`.
 
 - Kotlin 2.5, AGP 9.5, Gradle 9.6, compileSdk 37.1, targetSdk 37, minSdk 26.
-- `core` is a plain Kotlin module with the query engine, command parser, subtitle parser, watch-range math and Discover rules. It has unit tests.
+- `core` is a plain Kotlin module with the query engine, command parser, subtitle parser, watch-range math and Discover rules. It also holds analysis, queue, colour, audio-mix and vault-encryption logic, with 58 unit tests.
 - `app` is the Android app: Compose, Hilt, Room, DataStore, WorkManager, Media3, Coil 3.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The next engineering step is always in [docs/NEXT.md](docs/NEXT.md).
