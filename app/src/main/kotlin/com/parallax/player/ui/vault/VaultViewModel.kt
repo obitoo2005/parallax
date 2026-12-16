@@ -197,7 +197,7 @@ class VaultViewModel @Inject constructor(
         val uri = s.uri ?: return
         if (uri.scheme != VAULT_SCHEME) return
         val id = uri.authority ?: return
-        val pos = if (s.isEnded) 0L else s.positionMs
+        val pos = if (s.isEnded) 0L else controller.positionNow()
         viewModelScope.launch { vault.rememberPosition(id, pos) }
     }
 

@@ -100,6 +100,18 @@ data class DecoderStats(
     val audioDecoderName: String? = null,
 )
 
+/**
+ * What changes many times a second while playing. Kept apart from [PlaybackUiState] so screens
+ * that only show titles and buttons don't redraw on every tick; read it only where it is shown.
+ */
+data class PlaybackProgress(
+    val positionMs: Long = 0,
+    val bufferedMs: Long = 0,
+    val renderedFrames: Int = 0,
+    val droppedFrames: Int = 0,
+    val skippedFrames: Int = 0,
+)
+
 data class PlaybackUiState(
     val hasMedia: Boolean = false,
     val title: String = "",
@@ -174,6 +186,10 @@ class PlayerController @Inject constructor(
 
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
+
+    private val _progress = MutableStateFlow(PlaybackProgress())
+    /** Position, buffer and frame counters, refreshed by the ticker. [state] holds them only as of the last player event. */
+    val progress: StateFlow<PlaybackProgress> = _progress.asStateFlow()
 
     private val settings: StateFlow<AppSettings> =
         settingsRepository.settings.stateIn(appScope, SharingStarted.Eagerly, AppSettings())
@@ -798,16 +814,9 @@ class PlayerController @Inject constructor(
                 audioTracks = trackOptions(tracks, C.TRACK_TYPE_AUDIO),
                 textTracks = trackOptions(tracks, C.TRACK_TYPE_TEXT),
                 textDisabled = p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT),
-                decoder = old.decoder.let { d ->
-                    val counters = p.videoDecoderCounters
-                    if (counters == null) d else d.copy(
-                        renderedFrames = counters.renderedOutputBufferCount,
-                        droppedFrames = counters.droppedBufferCount,
-                        skippedFrames = counters.skippedOutputBufferCount,
-                    )
-                },
             )
         }
+        publishProgress()
     }
 
     private fun trackOptions(tracks: Tracks, type: Int): List<TrackOption> {
@@ -894,7 +903,22 @@ class PlayerController @Inject constructor(
         }
         lastTickPos = pos
         lastTickWall = now
-        publish()
+        publishProgress()
+    }
+
+    /** The cheap per-tick update: only the numbers that move while playing. */
+    private fun publishProgress() {
+        if (!holder.isCreated) return
+        val p = player
+        val counters = p.videoDecoderCounters
+        val next = PlaybackProgress(
+            positionMs = p.currentPosition,
+            bufferedMs = p.bufferedPosition,
+            renderedFrames = counters?.renderedOutputBufferCount ?: 0,
+            droppedFrames = counters?.droppedBufferCount ?: 0,
+            skippedFrames = counters?.skippedOutputBufferCount ?: 0,
+        )
+        if (next != _progress.value) _progress.value = next
     }
 
     // endregion

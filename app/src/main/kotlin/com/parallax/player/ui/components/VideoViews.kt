@@ -1,6 +1,5 @@
 package com.parallax.player.ui.components
 
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -45,8 +44,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import coil3.video.videoFrameMillis
-import coil3.video.videoFrameOption
 import com.parallax.core.format.Formatters
 import com.parallax.player.data.repo.LibraryVideo
 import com.parallax.player.ui.theme.HudNumerals
@@ -60,13 +57,15 @@ import com.parallax.player.ui.theme.LocalPalette
 fun VideoThumbnail(uri: Uri, frameMs: Long?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, exact: Boolean = false) {
     val ctx = LocalContext.current
     val p = LocalPalette.current
+    val frame = frameMs ?: 1_000L
+    val request = remember(uri, frame, exact) {
+        ImageRequest.Builder(ctx)
+            .data(com.parallax.player.data.media.VideoFrame(uri, frame, exact))
+            .crossfade(!exact)
+            .build()
+    }
     AsyncImage(
-        model = ImageRequest.Builder(ctx)
-            .data(uri)
-            .videoFrameMillis(frameMs ?: 1_000L)
-            .videoFrameOption(if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-            .crossfade(true)
-            .build(),
+        model = request,
         contentDescription = null,
         contentScale = contentScale,
         modifier = modifier.background(p.surfaceRaised),

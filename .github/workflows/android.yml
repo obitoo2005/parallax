@@ -1,9 +1,10 @@
 name: Android build
 
+# No pull_request trigger: builds here use the signing key, so only this repository's own
+# branches may run them.
 on:
   push:
     branches: [ main ]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -36,15 +37,62 @@ jobs:
       - name: Core unit tests
         run: ./gradlew :core:test --stacktrace
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      # The signing key stays the same from build to build, so a new APK installs over the old one
+      # and keeps your library and settings. A key stored as the repository secrets
+      # PARALLAX_KEYSTORE_B64 and PARALLAX_KEYSTORE_PASSWORD is used when present. Otherwise one is
+      # made on the first build and kept in this repository's Actions cache; GitHub drops a cache
+      # after 7 days without a build, and the next APK then needs the old app uninstalled first.
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.parallax-signing
+          key: parallax-signing-v1
 
-      - name: Upload debug APK
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.PARALLAX_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PARALLAX_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p ~/.parallax-signing
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.parallax-signing/secret.jks
+            echo "PARALLAX_KEYSTORE=$HOME/.parallax-signing/secret.jks" >> "$GITHUB_ENV"
+            echo "PARALLAX_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "Using the signing key from repository secrets."
+          else
+            if [ ! -f ~/.parallax-signing/release.jks ]; then
+              PW=$(openssl rand -hex 24)
+              printf '%s' "$PW" > ~/.parallax-signing/password
+              keytool -genkeypair -keystore ~/.parallax-signing/release.jks -storetype PKCS12 \
+                -alias parallax -keyalg RSA -keysize 3072 -validity 10000 \
+                -storepass "$PW" -keypass "$PW" -dname "CN=Parallax" > /dev/null
+              echo "Made a new signing key."
+            fi
+            PW=$(cat ~/.parallax-signing/password)
+            echo "::add-mask::$PW"
+            echo "PARALLAX_KEYSTORE=$HOME/.parallax-signing/release.jks" >> "$GITHUB_ENV"
+            echo "PARALLAX_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          fi
+          keytool -list -keystore "$(grep PARALLAX_KEYSTORE= "$GITHUB_ENV" | tail -1 | cut -d= -f2)" \
+            -storepass "$(grep PARALLAX_KEYSTORE_PASSWORD= "$GITHUB_ENV" | tail -1 | cut -d= -f2)" | grep -i fingerprint || true
+
+      # The optimised build: shrunk by R8 and not debuggable, so Compose runs at full speed.
+      - name: Build release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: parallax-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: parallax-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping
+          path: app/build/outputs/mapping/release/
+          if-no-files-found: ignore
 
       # Printed so the exported schema can be copied into the repo for Room auto-migrations.
       - name: Print Room schemas
@@ -66,4 +114,50 @@ jobs:
           path: |
             core/build/reports
             app/build/reports
+          if-no-files-found: ignore
+
+  # Installs the APK on an Android emulator, opens it with a sample video in the library, and
+  # taps around at random for a while. The build goes red if the app crashes.
+  emulator-check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: parallax-apk
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Make a sample video
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
+            -t 30 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest sample.mp4
+
+      - name: Run on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/emulator-check.sh
+
+      - name: Upload emulator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-logs
+          path: |
+            logcat.txt
+            monkey.txt
           if-no-files-found: ignore

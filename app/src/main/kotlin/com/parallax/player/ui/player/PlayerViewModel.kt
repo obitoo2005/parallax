@@ -106,6 +106,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     val state: StateFlow<PlaybackUiState> = controller.state
+    val progress: StateFlow<com.parallax.player.playback.PlaybackProgress> = controller.progress
     val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     private val videoId = state.map { it.videoId }.distinctUntilChanged()
@@ -172,7 +173,9 @@ class PlayerViewModel @Inject constructor(
                 }
                 val next = OverlayText(primary, secondary)
                 if (next != _overlay.value) _overlay.value = next
-                delay(if (st.isPlaying) 40 else 200)
+                // Fast only while there are lines to follow; otherwise a slow check is enough.
+                val following = trackShown || lab.secondaryCues.isNotEmpty()
+                delay(if (st.isPlaying && following) 40 else 250)
             }
         }
     }
@@ -260,6 +263,7 @@ class PlayerViewModel @Inject constructor(
             return
         }
         val frame = controller.captureFrame()
+        val at = controller.positionNow()
         val excerpt = s.cues.mapNotNull { it.text?.toString() }.joinToString("\n").takeIf { it.isNotBlank() }
         val now = System.currentTimeMillis()
         viewModelScope.launch {
@@ -268,9 +272,9 @@ class PlayerViewModel @Inject constructor(
                     videoId = id,
                     videoUri = uri.toString(),
                     videoTitle = s.title,
-                    startMs = s.positionMs,
+                    startMs = at,
                     title = excerpt?.lineSequence()?.firstOrNull()?.take(60)
-                        ?: context.getString(R.string.moment_default_title, com.parallax.core.format.Formatters.duration(s.positionMs)),
+                        ?: context.getString(R.string.moment_default_title, com.parallax.core.format.Formatters.duration(at)),
                     color = accentColor,
                     subtitleExcerpt = excerpt,
                     playbackSpeed = s.speed,

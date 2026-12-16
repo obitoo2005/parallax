@@ -16,6 +16,7 @@ import com.parallax.player.studio.StudioEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,7 +45,7 @@ class PlaylistsViewModel @Inject constructor(
             val facts = videos.map { it.facts }
             val now = System.currentTimeMillis()
             list.map { sp -> SmartSummary(sp, com.parallax.core.library.SmartPlaylists.evaluate(facts, sp, now).size) }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Saves a suggested smart playlist under [name] (its name in the user's language). */
     fun addSuggestion(sp: com.parallax.core.library.SmartPlaylist, name: String, then: (String) -> Unit) = viewModelScope.launch {

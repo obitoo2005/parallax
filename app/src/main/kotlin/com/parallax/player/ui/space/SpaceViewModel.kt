@@ -14,6 +14,7 @@ import com.parallax.player.data.settings.AppSettings
 import com.parallax.player.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +57,7 @@ class SpaceViewModel @Inject constructor(
             momentCount = moments.size,
             unprobed = unprobed,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpaceStats())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpaceStats())
 
     val sessions: StateFlow<List<PlaybackSessionEntity>> = db.sessionDao().observeSince(0)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

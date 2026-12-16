@@ -10,6 +10,7 @@ import com.parallax.player.data.repo.LibraryVideo
 import com.parallax.player.data.repo.ScanState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -45,5 +46,5 @@ class DiscoverViewModel @Inject constructor(
                 DiscoverUiState.Ready(rows, hero, videos.size, access == MediaAccess.PARTIAL)
             }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverUiState.Loading)
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverUiState.Loading)
 }

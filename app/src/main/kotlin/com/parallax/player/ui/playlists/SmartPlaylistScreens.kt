@@ -83,6 +83,7 @@ import com.parallax.player.ui.library.labelRes
 import com.parallax.player.ui.theme.LocalPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -117,7 +118,7 @@ class SmartPlaylistViewModel @Inject constructor(
                 SmartLoaded(sp, SmartPlaylists.evaluate(videos.map { it.facts }, sp, System.currentTimeMillis()).mapNotNull { byId[it.id] })
             }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun open(playlistId: String) { id.value = playlistId }
 
@@ -145,7 +146,7 @@ class SmartEditorViewModel @Inject constructor(
     /** How many videos the draft matches right now. */
     val matches: StateFlow<Int?> = combine(_draft, library.videos) { d, videos ->
         d?.let { SmartPlaylists.evaluate(videos.map { v -> v.facts }, it, System.currentTimeMillis()).size }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var opened = false
 

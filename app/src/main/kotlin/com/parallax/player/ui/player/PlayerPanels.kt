@@ -88,7 +88,7 @@ fun PlayerPanelSheet(
                 PlayerPanel.MORE -> MorePanel(state, settings, viewModel, onOpenPanel)
                 PlayerPanel.DIALOGUE -> DialoguePanel(state, dialogue, viewModel)
                 PlayerPanel.QUEUE -> QueuePanel(state, viewModel)
-                PlayerPanel.XRAY -> XRayPanel(state)
+                PlayerPanel.XRAY -> XRayPanel(state, viewModel)
                 PlayerPanel.PICTURE -> PicturePanel(state, viewModel)
                 PlayerPanel.SHADOW -> ShadowRoomPanel(state, settings, viewModel, onDismiss)
                 PlayerPanel.NONE, PlayerPanel.PLAYLIST, PlayerPanel.SCOPE, PlayerPanel.LENS -> Unit
@@ -309,15 +309,16 @@ private fun ColumnScope.DialoguePanel(state: PlaybackUiState, dialogue: Dialogue
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { SubtitleTools.previousIndex(dialogue.cues, state.positionMs)?.let { vm.controller.seekTo(dialogue.cues[it].startMs) } }) {
+        TextButton(onClick = { SubtitleTools.previousIndex(dialogue.cues, vm.controller.positionNow())?.let { vm.controller.seekTo(dialogue.cues[it].startMs) } }) {
             Text(stringResource(R.string.dialogue_previous))
         }
-        TextButton(onClick = { SubtitleTools.nextIndex(dialogue.cues, state.positionMs)?.let { vm.controller.seekTo(dialogue.cues[it].startMs) } }) {
+        TextButton(onClick = { SubtitleTools.nextIndex(dialogue.cues, vm.controller.positionNow())?.let { vm.controller.seekTo(dialogue.cues[it].startMs) } }) {
             Text(stringResource(R.string.dialogue_next))
         }
     }
     val cues = if (query.isBlank()) dialogue.cues else SubtitleTools.search(dialogue.cues, query)
-    val active = SubtitleTools.activeIndex(dialogue.cues, state.positionMs)?.let { dialogue.cues[it] }
+    val prog by vm.progress.collectAsStateWithLifecycle()
+    val active = SubtitleTools.activeIndex(dialogue.cues, prog.positionMs)?.let { dialogue.cues[it] }
     val list = rememberLazyListState()
     LaunchedEffect(active?.index, query) {
         if (query.isBlank() && active != null) {
@@ -372,8 +373,9 @@ private fun ColumnScope.QueuePanel(state: PlaybackUiState, vm: PlayerViewModel) 
 }
 
 @Composable
-private fun ColumnScope.XRayPanel(state: PlaybackUiState) {
+private fun ColumnScope.XRayPanel(state: PlaybackUiState, vm: PlayerViewModel) {
     val p = LocalPalette.current
+    val prog by vm.progress.collectAsStateWithLifecycle()
     val unknown = stringResource(R.string.value_unknown)
     PanelTitle(stringResource(R.string.panel_xray))
     val d = state.decoder
@@ -390,10 +392,10 @@ private fun ColumnScope.XRayPanel(state: PlaybackUiState) {
     line(stringResource(R.string.xray_bitrate), Formatters.bitrate(d.bitrate, unknown))
     line(stringResource(R.string.xray_video_decoder), d.decoderName ?: unknown)
     line(stringResource(R.string.xray_audio_decoder), d.audioDecoderName ?: unknown)
-    line(stringResource(R.string.xray_rendered), d.renderedFrames.toString())
-    line(stringResource(R.string.xray_dropped), d.droppedFrames.toString())
-    line(stringResource(R.string.xray_skipped), d.skippedFrames.toString())
-    line(stringResource(R.string.xray_buffer), Formatters.duration((state.bufferedMs - state.positionMs).coerceAtLeast(0)))
+    line(stringResource(R.string.xray_rendered), prog.renderedFrames.toString())
+    line(stringResource(R.string.xray_dropped), prog.droppedFrames.toString())
+    line(stringResource(R.string.xray_skipped), prog.skippedFrames.toString())
+    line(stringResource(R.string.xray_buffer), Formatters.duration((prog.bufferedMs - prog.positionMs).coerceAtLeast(0)))
     Text(stringResource(R.string.xray_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 8.dp))
 }
 

@@ -30,6 +30,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -73,14 +77,26 @@ class LibraryRepository @Inject constructor(
     private val _access = MutableStateFlow(MediaPermissions.current(context))
     val access: StateFlow<MediaAccess> = _access.asStateFlow()
 
-    /** Every visible video. Hidden videos are kept out of the library but not deleted. */
-    val videos: Flow<List<LibraryVideo>> = videoDao.observeAll().map { rows ->
-        rows.asSequence().filter { it.state?.hidden != true }.map { it.toLibraryVideo() }.toList()
-    }
+    /**
+     * Every indexed video, read once and shared by all screens. Built off the main thread, since
+     * the table is read again whenever any video's state changes (for example every few seconds
+     * of watch history while something plays).
+     */
+    private val all: Flow<List<LibraryVideo>> = videoDao.observeAll()
+        .map { rows -> rows.map { it.toLibraryVideo() } }
+        .flowOn(Dispatchers.Default)
+        .shareIn(appScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
-    val hiddenVideos: Flow<List<LibraryVideo>> = videoDao.observeAll().map { rows ->
-        rows.filter { it.state?.hidden == true }.map { it.toLibraryVideo() }
-    }
+    /** Every visible video. Hidden videos are kept out of the library but not deleted. */
+    val videos: Flow<List<LibraryVideo>> = all
+        .map { list -> list.filter { it.state?.hidden != true } }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+
+    val hiddenVideos: Flow<List<LibraryVideo>> = all
+        .map { list -> list.filter { it.state?.hidden == true } }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
 
     val unprobedCount: Flow<Int> = videoDao.observeUnprobedCount()
 

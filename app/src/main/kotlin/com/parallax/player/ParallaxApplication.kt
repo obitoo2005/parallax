@@ -22,6 +22,7 @@ class ParallaxApplication : Application(), Configuration.Provider, SingletonImag
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         // If the app was closed during a Shadow Room session, put Do Not Disturb back.
         shadowRoom.restoreIfLeftOn()
     }
@@ -29,10 +30,17 @@ class ParallaxApplication : Application(), Configuration.Provider, SingletonImag
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
-    /** Thumbnails: frames decoded on demand, with bounded memory and disk caches. */
+    /**
+     * Thumbnails: frames are pulled from videos on demand by VideoFrameFetcher, a few at a time,
+     * and kept as small JPEGs in the disk cache so they load quickly the next time.
+     */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(VideoFrameDecoder.Factory()) }
+            .components {
+                add(com.parallax.player.data.media.VideoFrameKeyer())
+                add(com.parallax.player.data.media.VideoFrameFetcher.Factory())
+                add(VideoFrameDecoder.Factory())
+            }
             .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.15).build() }
             .diskCache {
                 DiskCache.Builder()

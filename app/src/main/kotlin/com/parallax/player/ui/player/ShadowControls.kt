@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +47,7 @@ import kotlinx.coroutines.delay
 internal fun ShadowControls(
     session: ShadowSession,
     state: PlaybackUiState,
+    progress: kotlinx.coroutines.flow.StateFlow<com.parallax.player.playback.PlaybackProgress>,
     alpha: Float,
     onTogglePlay: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -83,8 +85,9 @@ internal fun ShadowControls(
             )
         }
         if (state.hasDuration) {
+            val prog by progress.collectAsStateWithLifecycle()
             Slider(
-                value = state.positionMs.coerceIn(0, state.durationMs).toFloat(),
+                value = prog.positionMs.coerceIn(0, state.durationMs).toFloat(),
                 onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..state.durationMs.coerceAtLeast(1).toFloat(),
                 colors = SliderDefaults.colors(thumbColor = dim, activeTrackColor = dim, inactiveTrackColor = Color.White.copy(alpha = 0.2f)),

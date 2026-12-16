@@ -102,6 +102,7 @@ import com.parallax.player.ui.space.HistoryScreen
 import com.parallax.player.ui.space.PlaybackSettingsScreen
 import com.parallax.player.ui.space.SpaceScreen
 import com.parallax.player.ui.studio.StudioScreen
+import com.parallax.player.R
 import com.parallax.player.ui.theme.LocalPalette
 import com.parallax.player.ui.theme.ParallaxTheme
 import com.parallax.player.ui.theme.Palettes
@@ -127,7 +128,8 @@ private fun AppShell(appViewModel: AppViewModel) {
     val palette = LocalPalette.current
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
-    val playback by appViewModel.playback.collectAsStateWithLifecycle()
+    val hasMedia by appViewModel.hasMedia.collectAsStateWithLifecycle()
+    var crashReport by remember { mutableStateOf(com.parallax.player.CrashLog.read(context)) }
     var paletteOpen by rememberSaveable { mutableStateOf(false) }
     var deniedBefore by rememberSaveable { mutableStateOf(false) }
 
@@ -149,6 +151,19 @@ private fun AppShell(appViewModel: AppViewModel) {
         },
         deniedBefore = deniedBefore,
     )
+
+    crashReport?.let { report ->
+        CrashReportDialog(
+            report = report,
+            onCopy = {
+                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.crash_clip_label), report))
+                com.parallax.player.CrashLog.clear(context)
+                crashReport = null
+            },
+            onDismiss = { com.parallax.player.CrashLog.clear(context); crashReport = null },
+        )
+    }
 
     LaunchedEffect(Unit) {
         appViewModel.eventFlow.collect { event ->
@@ -320,9 +335,10 @@ private fun AppShell(appViewModel: AppViewModel) {
                     }
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
                 }
-                if (!onPlayer && playback.hasMedia) {
+                if (!onPlayer && hasMedia) {
                     MiniPlayer(
-                        state = playback,
+                        stateFlow = appViewModel.playback,
+                        progress = appViewModel.progress,
                         onOpen = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
                         onToggle = appViewModel::togglePlay,
                         onNext = appViewModel::next,
@@ -367,4 +383,29 @@ private fun NavHostController.navigateTo(destination: Destination) {
         Destination.SPACE -> navigateTop(TopDestination.SPACE)
         Destination.DEVICE_CAPABILITIES -> navigate(CapabilitiesRoute) { launchSingleTop = true }
     }
+}
+
+/** Shown once after the app closed unexpectedly, so the details can be copied and passed on. */
+@Composable
+private fun CrashReportDialog(report: String, onCopy: () -> Unit, onDismiss: () -> Unit) {
+    val p = LocalPalette.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.surface,
+        title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.crash_title), color = p.textPrimary) },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.crash_body), color = p.textSecondary)
+                androidx.compose.material3.Text(
+                    report.lineSequence().take(8).joinToString("\n"),
+                    color = p.textSecondary,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    maxLines = 8,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onCopy) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.crash_copy)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.action_close)) } },
+    )
 }

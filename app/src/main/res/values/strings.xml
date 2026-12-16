@@ -1134,4 +1134,8 @@
     <string name="smart_kind_favorite">Favourite</string>
     <string name="smart_kind_hdr">HDR</string>
     <string name="smart_kind_subtitles">Has built-in subtitles</string>
+    <string name="crash_title">Parallax closed unexpectedly</string>
+    <string name="crash_body">The details below were saved on this phone only. Copy them to pass them on, so the problem can be found and fixed.</string>
+    <string name="crash_copy">Copy details</string>
+    <string name="crash_clip_label">Parallax crash details</string>
 </resources>

@@ -62,6 +62,10 @@ class AppViewModel @Inject constructor(
     val access: StateFlow<MediaAccess> = library.access
     val scanState: StateFlow<ScanState> = library.scanState
     val playback: StateFlow<PlaybackUiState> = controller.state
+    val progress: StateFlow<com.parallax.player.playback.PlaybackProgress> = controller.progress
+    /** Only whether something is loaded, so the app frame doesn't redraw on every player event. */
+    val hasMedia: StateFlow<Boolean> = controller.state.map { it.hasMedia }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val events = Channel<AppEvent>(Channel.BUFFERED)
     val eventFlow: Flow<AppEvent> = events.receiveAsFlow()

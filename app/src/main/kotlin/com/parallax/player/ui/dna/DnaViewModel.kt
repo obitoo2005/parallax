@@ -8,6 +8,7 @@ import com.parallax.player.data.db.toRule
 import com.parallax.player.data.repo.LibraryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -34,7 +35,7 @@ class DnaViewModel @Inject constructor(
             folders = facts.mapNotNull { it.folder }.distinct().sortedBy { it.lowercase() },
             loaded = true,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DnaUiState(emptyList(), emptyList(), false))
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DnaUiState(emptyList(), emptyList(), false))
 
     fun save(rule: DnaRuleEntity) = viewModelScope.launch {
         val position = if (rule.id == 0L) (state.value.rows.maxOfOrNull { it.entity.position } ?: -1) + 1 else rule.position

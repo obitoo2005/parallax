@@ -21,6 +21,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.parallax.player.playback.PlaybackProgress
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +42,8 @@ import com.parallax.player.ui.theme.LocalPalette
 
 @Composable
 fun MiniPlayer(
-    state: PlaybackUiState,
+    stateFlow: StateFlow<PlaybackUiState>,
+    progress: StateFlow<PlaybackProgress>,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
@@ -46,7 +51,8 @@ fun MiniPlayer(
     modifier: Modifier = Modifier,
 ) {
     val p = LocalPalette.current
-    val fraction = if (state.hasDuration) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
+    val state by stateFlow.collectAsStateWithLifecycle()
+    val prog by progress.collectAsStateWithLifecycle()
     Row(
         modifier
             .fillMaxWidth()
@@ -55,6 +61,8 @@ fun MiniPlayer(
             .background(p.surfaceRaised)
             .drawBehind {
                 val h = 2.dp.toPx()
+                // Read here, in drawing, so the bar moves without rebuilding the row.
+                val fraction = if (state.hasDuration) (prog.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
                 drawRect(p.accent, Offset(0f, size.height - h), Size(size.width * fraction, h))
             }
             .clickable(onClick = onOpen)
@@ -62,14 +70,12 @@ fun MiniPlayer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(96.dp).fillMaxHeight()) {
-            state.uri?.let { VideoThumbnail(it, state.positionMs, Modifier.fillMaxHeight().fillMaxWidth()) }
+            // One frame per minute of the video, so the picture isn't decoded again on every tick.
+            state.uri?.let { VideoThumbnail(it, state.positionMs / 60_000 * 60_000, Modifier.fillMaxHeight().fillMaxWidth()) }
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(state.title, style = MaterialTheme.typography.titleSmall, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                "${Formatters.duration(state.positionMs)} / ${Formatters.duration(if (state.hasDuration) state.durationMs else null)}",
-                style = HudNumerals, color = p.textSecondary,
-            )
+            MiniTime(progress, if (state.hasDuration) state.durationMs else null)
         }
         IconButton(onClick = onToggle) {
             Icon(
@@ -87,4 +93,14 @@ fun MiniPlayer(
             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_stop_playback), tint = p.textSecondary)
         }
     }
+}
+
+/** The time line on its own, so only this text redraws each second. */
+@Composable
+private fun MiniTime(progress: StateFlow<PlaybackProgress>, durationMs: Long?) {
+    val prog by progress.collectAsStateWithLifecycle()
+    Text(
+        "${Formatters.duration(prog.positionMs)} / ${Formatters.duration(durationMs)}",
+        style = HudNumerals, color = LocalPalette.current.textSecondary,
+    )
 }

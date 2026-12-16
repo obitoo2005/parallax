@@ -11,6 +11,7 @@ import com.parallax.player.playback.PlayerController
 import com.parallax.player.playback.QueueEntry
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,7 +40,7 @@ class MomentsViewModel @Inject constructor(
             listOf(m.title, m.note, m.tags, m.videoTitle, m.subtitleExcerpt.orEmpty()).any { it.lowercase().contains(needle) }
         }
         MomentsUiState.Ready(filtered, q, all.size)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MomentsUiState.Loading)
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MomentsUiState.Loading)
 
     fun setQuery(q: String) { query.value = q }
 

@@ -152,6 +152,7 @@ fun PlayerScreen(
     var interactionTick by remember { mutableIntStateOf(0) }
     var ambientColor by remember { mutableStateOf<Color?>(null) }
     var scrubPreviewMs by remember { mutableLongStateOf(-1L) }
+    var dragFromMs by remember { mutableLongStateOf(0L) }
 
     // region Window: immersive, keep screen on, orientation, PiP bridge
     DisposableEffect(activity) {
@@ -294,15 +295,15 @@ fun PlayerScreen(
             override fun onLongPressEnd() {
                 if (hud is Hud.Boost) { c.setSpeed(preBoostSpeed); hud = null }
             }
-            override fun onHorizontalDragStart() { scrubPreviewMs = currentState.positionMs }
+            override fun onHorizontalDragStart() { scrubPreviewMs = c.positionNow(); dragFromMs = scrubPreviewMs }
             override fun onHorizontalDrag(totalFraction: Float) {
                 if (locked || !currentSettings.gestureSeek || !currentState.hasDuration) return
                 // A full-width swipe covers 90 seconds or the whole video if shorter.
                 val span = minOf(90_000L, currentState.durationMs)
                 val delta = (totalFraction * span).toLong()
-                val target = (currentState.positionMs + delta).coerceIn(0, currentState.durationMs)
+                val target = (dragFromMs + delta).coerceIn(0, currentState.durationMs)
                 scrubPreviewMs = target
-                hud = Hud.Seek(target, target - currentState.positionMs)
+                hud = Hud.Seek(target, target - dragFromMs)
             }
             override fun onHorizontalDragEnd(cancelled: Boolean) {
                 if (!cancelled && scrubPreviewMs >= 0 && hud is Hud.Seek) c.seekTo(scrubPreviewMs)
@@ -412,6 +413,7 @@ fun PlayerScreen(
                         ShadowControls(
                             session = room,
                             state = state,
+                            progress = c.progress,
                             alpha = 1f - 0.7f * settings.shadowDarkness,
                             onTogglePlay = { c.togglePlay(); interactionTick++ },
                             onSeek = { c.seekTo(it); interactionTick++ },
@@ -661,31 +663,18 @@ private fun Controls(
             Spacer(Modifier.weight(1f))
             // Bottom: precision tools, seek bar, actions
             if (precision) PrecisionStrip(state, controller)
-            val shownPosition = if (scrubPreviewMs >= 0) scrubPreviewMs else state.positionMs
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (precision) Formatters.precise(shownPosition) else Formatters.duration(shownPosition),
-                    style = HudNumerals, color = Color.White,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    Formatters.duration(if (state.hasDuration) state.durationMs else null),
-                    style = HudNumerals, color = Color.White.copy(alpha = 0.75f),
-                )
-            }
-            SeekBar(
-                positionMs = shownPosition,
-                durationMs = if (state.hasDuration) state.durationMs else 0,
-                bufferedMs = state.bufferedMs,
+            SeekSection(
+                controller = controller,
+                scrubPreviewMs = scrubPreviewMs,
+                precision = precision,
+                durationMs = if (state.hasDuration) state.durationMs else null,
                 watched = if (cinema) emptyList() else watched,
                 markers = if (cinema) emptyList() else momentPositions,
                 abStart = state.abStartMs,
                 abEnd = state.abEndMs,
-                onPreview = onSeekPreview,
-                onCommit = onSeekCommit,
-                modifier = Modifier.padding(horizontal = 8.dp),
-                onLongPress = onMicroscope,
-                longPressLabel = stringResource(R.string.microscope_open),
+                onSeekPreview = onSeekPreview,
+                onSeekCommit = onSeekCommit,
+                onMicroscope = onMicroscope,
             )
             if (!minimal) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -707,6 +696,50 @@ private fun Controls(
             }
         }
     }
+}
+
+/**
+ * The time labels and seek bar. They follow the position many times a second, so they read it
+ * here and the rest of the controls stay still while the video plays.
+ */
+@Composable
+private fun SeekSection(
+    controller: com.parallax.player.playback.PlayerController,
+    scrubPreviewMs: Long,
+    precision: Boolean,
+    durationMs: Long?,
+    watched: List<com.parallax.core.timeline.TimeRange>,
+    markers: List<Long>,
+    abStart: Long?,
+    abEnd: Long?,
+    onSeekPreview: (Long) -> Unit,
+    onSeekCommit: (Long) -> Unit,
+    onMicroscope: ((Long) -> Unit)?,
+) {
+    val progress by controller.progress.collectAsStateWithLifecycle()
+    val shownPosition = if (scrubPreviewMs >= 0) scrubPreviewMs else progress.positionMs
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (precision) Formatters.precise(shownPosition) else Formatters.duration(shownPosition),
+            style = HudNumerals, color = Color.White,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(Formatters.duration(durationMs), style = HudNumerals, color = Color.White.copy(alpha = 0.75f))
+    }
+    SeekBar(
+        positionMs = shownPosition,
+        durationMs = durationMs ?: 0,
+        bufferedMs = progress.bufferedMs,
+        watched = watched,
+        markers = markers,
+        abStart = abStart,
+        abEnd = abEnd,
+        onPreview = onSeekPreview,
+        onCommit = onSeekCommit,
+        modifier = Modifier.padding(horizontal = 8.dp),
+        onLongPress = onMicroscope,
+        longPressLabel = stringResource(R.string.microscope_open),
+    )
 }
 
 @Composable

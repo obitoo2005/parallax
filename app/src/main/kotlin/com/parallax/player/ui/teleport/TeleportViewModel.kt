@@ -11,6 +11,7 @@ import com.parallax.player.data.repo.LibraryVideo
 import com.parallax.player.playback.PlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,7 @@ class TeleportViewModel @Inject constructor(
     val coverage: StateFlow<Coverage> = combine(library.videos, analysis.analyzedIds) { videos, ids ->
         val set = ids.toSet()
         Coverage(videos.count { it.id in set }, videos.count { it.state?.subtitleUri != null }, videos.size)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Coverage(0, 0, 0))
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Coverage(0, 0, 0))
 
     fun search(text: String) {
         val query = TeleportParser.parse(text) ?: return

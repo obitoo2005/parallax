@@ -28,11 +28,28 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
 
+    // The release build is the one to install: it is shrunk and optimised by R8, which makes
+    // Compose screens far smoother than the debug build. CI passes a keystore through the
+    // environment; no key or password is kept in the repository. Without one it falls back to
+    // the debug key so local builds still work.
+    val releaseKeystore = System.getenv("PARALLAX_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("PARALLAX_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PARALLAX_KEY_ALIAS") ?: "parallax"
+                keyPassword = System.getenv("PARALLAX_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 
@@ -53,6 +70,10 @@ android {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
 }
 
 dependencies {
