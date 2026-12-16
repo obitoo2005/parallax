@@ -28,7 +28,7 @@ Last updated: 2026-12-16.
 | 14.1 | Temporal Lens | Implemented | On-device analysis (scene cuts, motion, loudness, silences, brightness) feeds a layered timeline with watched ranges, replay heat and moments; scrub with a frame preview and play from any point. Background analysis while charging is optional. |
 | 14.2 | Time Microscope | Implemented | Hold the player's seek bar to open a filmstrip that zooms from the whole video to an hour, ten minutes, a minute, ten seconds, one second and single frames. Wide levels show nearby keyframes and say they are approximate; narrow levels decode exact frames. Single-frame times are worked out from the frame rate, and that level is left out when the frame rate is unknown. Not offered for Private Space videos. |
 | 14.3 | Video Genome | Implemented | A compact visual fingerprint drawn from the analysis, shown in Details and the Lens, and used for Similar videos. |
-| 14.4 | Parallel Reality | Not started | |
+| 14.4 | Parallel Reality | Implemented | Two library videos play at once in their own players: side by side or stacked with a draggable divider, or overlaid with adjustable see-through. Linked mode seeks both and keeps B at a set offset (nudge by a frame, 0.1 s or 1 s), re-aligning when B drifts by more than 120 ms. Unlinked mode moves each video on its own. Frame stepping, swap, and sound from A, B or neither. If the phone can't decode both at once (decoder errors), it switches to comparing exact still frames step by step. Not tried on a device; how many decoders a phone has varies. Vault videos aren't offered. |
 | 14.5 | Personal Memory Graph | Not started | Session history is recorded and can feed it later. |
 | 14.6 | Ghost Timeline | Implemented | Watched ranges and replay heat recorded per video, drawn in details and on the seek bar, with clear. Range math tested in `core`. |
 | 14.7 | Living Thumbnails | Implemented | Hold a video card in the library grid or Discover and slide sideways to see frames from across the video with the time shown; hold without sliding opens the menu. The list rows layout keeps plain thumbnails. |
@@ -62,7 +62,7 @@ Last updated: 2026-12-16.
 | 29 | Permissions and storage | Implemented | READ_MEDIA_VIDEO (13+), READ_MEDIA_VISUAL_USER_SELECTED (14+), READ_EXTERNAL_STORAGE (12 and lower), notifications. No all-files access. |
 | 30 | Performance engineering | Not started | No profiling yet. Baseline profile not generated. |
 | 31 | Security and privacy | Implemented | No network permission, no analytics, backup rules exclude all app data. Private Space encrypts stored media with keys bound to the device. Not audited by a third party. |
-| 32 | Production testing | In progress | 63 unit tests in `core` pass locally and on CI (analysis, queues, subtitles, colour maths, audio mixing, vault encryption). No Android unit, UI or device tests yet. |
+| 32 | Production testing | In progress | 66 unit tests in `core` pass locally and on CI (analysis, queues, subtitles, colour maths, audio mixing, vault encryption, timeline and sync maths). No Android unit, UI or device tests yet. |
 | 33 | Release engineering | In progress | CI builds a debug APK. No release signing, R8 tuning or store listing. |
 | 34 | Implementation strategy | In progress | Foundation first; see `docs/ROADMAP.md`. |
 | 35 | Coding-agent behavior | In progress | This matrix and `docs/NEXT.md` carry the honest state. |

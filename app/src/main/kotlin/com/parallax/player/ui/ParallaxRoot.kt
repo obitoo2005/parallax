@@ -5,6 +5,8 @@ import com.parallax.player.ui.navigation.TimeMachineRoute
 import com.parallax.player.ui.navigation.VaultRoute
 import com.parallax.player.ui.navigation.PlaylistsRoute
 import com.parallax.player.ui.navigation.PlaylistRoute
+import com.parallax.player.ui.navigation.ParallelRoute
+import com.parallax.player.ui.parallel.ParallelRealityScreen
 import com.parallax.player.ui.playlists.PlaylistsScreen
 import com.parallax.player.ui.playlists.PlaylistDetailScreen
 import com.parallax.player.ui.vault.VaultScreen
@@ -204,6 +206,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenDna = { nav.navigate(DnaRoute) },
                                 onOpenTimeMachine = { nav.navigate(TimeMachineRoute) },
                                 onOpenVault = { nav.navigate(VaultRoute) },
+                                onOpenParallel = { nav.navigate(ParallelRoute()) },
                                 onRescan = appViewModel::refreshLibrary,
                             )
                         }
@@ -216,6 +219,13 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onBack = { nav.popBackStack() },
                                 onPlay = { v -> appViewModel.play(listOf(v), 0) },
                                 onOpenLens = { nav.navigate(LensRoute(it)) },
+                                onCompare = { nav.navigate(ParallelRoute(it)) },
+                            )
+                        }
+                        composable<ParallelRoute> { entry ->
+                            ParallelRealityScreen(
+                                firstVideoId = entry.toRoute<ParallelRoute>().firstVideoId.takeIf { it >= 0 },
+                                onBack = { nav.popBackStack() },
                             )
                         }
                         composable<LensRoute> { entry ->

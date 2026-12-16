@@ -890,4 +890,50 @@
         <item quantity="one">%d scene will be added as its own part.</item>
         <item quantity="other">%d scenes will be added, each as its own part.</item>
     </plurals>
+
+    <!-- Parallel Reality -->
+    <string name="parallel_title">Parallel Reality</string>
+    <string name="parallel_nav_body">Play two videos at once and compare them side by side, stacked or overlaid</string>
+    <string name="parallel_open">Compare with another video</string>
+    <string name="parallel_intro">Pick two videos from your library. They play together, and you can line them up to the frame.</string>
+    <string name="parallel_first">Choose the first video</string>
+    <string name="parallel_second">Choose the second video</string>
+    <string name="parallel_pick_first">First video</string>
+    <string name="parallel_pick_second">Second video</string>
+    <string name="parallel_pick_search">Search by title</string>
+    <string name="parallel_pick_no_match">No videos match.</string>
+    <string name="parallel_pick_empty_title">No videos yet</string>
+    <string name="parallel_pick_empty_body">Videos in your library show up here once it has been scanned.</string>
+    <string name="parallel_swap">Swap the two videos</string>
+    <string name="parallel_label_first">A · %1$s</string>
+    <string name="parallel_label_second">B · %1$s</string>
+    <string name="parallel_first_short">A</string>
+    <string name="parallel_second_short">B</string>
+    <string name="parallel_times">A %1$s · B %2$s</string>
+    <string name="parallel_frame_back">Back one frame</string>
+    <string name="parallel_frame_forward">Forward one frame</string>
+    <string name="parallel_linked">Keep in step</string>
+    <string name="parallel_linked_on">Seeking moves both videos. B stays at the offset below.</string>
+    <string name="parallel_linked_off">Each video moves on its own. Tap a video to choose which one the controls move.</string>
+    <string name="parallel_offset">B is offset by %1$s</string>
+    <string name="parallel_offset_reset">Reset offset</string>
+    <string name="parallel_seconds">%1$s s</string>
+    <string name="parallel_nudge_frame_back">−1 frame</string>
+    <string name="parallel_nudge_frame_forward">+1 frame</string>
+    <string name="parallel_controls_for">Controls</string>
+    <string name="parallel_layout">Layout</string>
+    <string name="parallel_layout_side">Side by side</string>
+    <string name="parallel_layout_stacked">Stacked</string>
+    <string name="parallel_layout_overlay">Overlay</string>
+    <string name="parallel_overlay_strength">B shows through at %1$d%%</string>
+    <string name="parallel_audio">Sound</string>
+    <string name="parallel_audio_none">Off</string>
+    <string name="parallel_change_first">Change A</string>
+    <string name="parallel_change_second">Change B</string>
+    <string name="parallel_fallback">This phone couldn\'t decode both videos at once, so you\'re comparing exact still frames instead. Step frame by frame or drag the bar.</string>
+    <string name="parallel_retry_live">Try live playback again</string>
+    <string name="parallel_error_title">A video couldn\'t play</string>
+    <string name="parallel_divider_first">Give A more space</string>
+    <string name="parallel_divider_second">Give B more space</string>
+    <string name="cd_parallel_divider">Divider between the two videos. Drag to resize.</string>
 </resources>

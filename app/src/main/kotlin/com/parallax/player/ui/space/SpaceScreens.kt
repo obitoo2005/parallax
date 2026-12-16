@@ -76,6 +76,7 @@ fun SpaceScreen(
     onOpenDna: () -> Unit,
     onOpenTimeMachine: () -> Unit,
     onOpenVault: () -> Unit,
+    onOpenParallel: () -> Unit,
     onRescan: () -> Unit,
     viewModel: SpaceViewModel = hiltViewModel(),
 ) {
@@ -109,6 +110,7 @@ fun SpaceScreen(
             NavRow(stringResource(R.string.space_playback_settings), stringResource(R.string.space_playback_settings_body), onOpenPlaybackSettings)
             NavRow(stringResource(R.string.dna_title), stringResource(R.string.dna_nav_body), onOpenDna)
             NavRow(stringResource(R.string.tm_title), stringResource(R.string.tm_nav_body), onOpenTimeMachine)
+            NavRow(stringResource(R.string.parallel_title), stringResource(R.string.parallel_nav_body), onOpenParallel)
             NavRow(stringResource(R.string.vault_title), stringResource(R.string.vault_nav_body), onOpenVault)
 
             Section(stringResource(R.string.space_library))

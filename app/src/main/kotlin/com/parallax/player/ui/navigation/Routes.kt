@@ -29,6 +29,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object VaultRoute
 @Serializable data object PlaylistsRoute
 @Serializable data class PlaylistRoute(val playlistId: Long)
+/** [firstVideoId] is -1 when no video is chosen yet. */
+@Serializable data class ParallelRoute(val firstVideoId: Long = -1L)
 
 enum class TopDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector) {
     DISCOVER(DiscoverRoute, R.string.nav_discover, Icons.Rounded.AutoAwesome),

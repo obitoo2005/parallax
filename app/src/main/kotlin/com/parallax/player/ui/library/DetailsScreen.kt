@@ -1,6 +1,7 @@
 package com.parallax.player.ui.library
 
 import com.parallax.player.ui.components.GenomeStrip
+import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -72,6 +73,7 @@ fun DetailsScreen(
     onBack: () -> Unit,
     onPlay: (LibraryVideo) -> Unit,
     onOpenLens: (Long) -> Unit,
+    onCompare: (Long) -> Unit,
     viewModel: DetailsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(videoId) { viewModel.load(videoId) }
@@ -91,13 +93,13 @@ fun DetailsScreen(
                 primaryLabel = stringResource(R.string.action_back),
                 onPrimary = onBack,
             )
-            is DetailsUiState.Ready -> DetailsContent(s, viewModel, onPlay = { onPlay(s.video) }, onHidden = onBack, onOpenLens = { onOpenLens(s.video.id) })
+            is DetailsUiState.Ready -> DetailsContent(s, viewModel, onPlay = { onPlay(s.video) }, onHidden = onBack, onOpenLens = { onOpenLens(s.video.id) }, onCompare = { onCompare(s.video.id) })
         }
     }
 }
 
 @Composable
-private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay: () -> Unit, onHidden: () -> Unit, onOpenLens: () -> Unit) {
+private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay: () -> Unit, onHidden: () -> Unit, onOpenLens: () -> Unit, onCompare: () -> Unit) {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     val v = s.video
@@ -148,6 +150,10 @@ private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay
         OutlinedButton(onClick = onOpenLens, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Insights, null)
             Text(stringResource(R.string.lens_open), modifier = Modifier.padding(start = 6.dp))
+        }
+        OutlinedButton(onClick = onCompare, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Compare, null)
+            Text(stringResource(R.string.parallel_open), modifier = Modifier.padding(start = 6.dp))
         }
         var addingToPlaylist by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { addingToPlaylist = true }, modifier = Modifier.fillMaxWidth()) {
