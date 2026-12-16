@@ -486,6 +486,8 @@ class PlayerController @Inject constructor(
     /** Saves the current queue, position and settings as a checkpoint. Returns false when nothing is playing. */
     fun saveCheckpoint(manual: Boolean, label: String? = null): Boolean {
         if (!holder.isCreated || queue.isEmpty()) return false
+        // Private Space playback leaves no trace outside the vault.
+        if (queue.any { it.uri.scheme == com.parallax.player.vault.VAULT_SCHEME }) return false
         val row = CheckpointEntity(
             createdAtMs = System.currentTimeMillis(),
             manual = manual,

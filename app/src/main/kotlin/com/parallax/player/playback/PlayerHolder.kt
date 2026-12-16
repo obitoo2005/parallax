@@ -8,6 +8,9 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.DefaultDataSource
+import com.parallax.player.vault.RoutingDataSource
+import com.parallax.player.vault.Vault
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
@@ -26,6 +29,7 @@ import javax.inject.Singleton
 @Singleton
 class PlayerHolder @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val vault: Vault,
 ) {
     private var instance: ExoPlayer? = null
 
@@ -56,7 +60,7 @@ class PlayerHolder @Inject constructor(
         val extractors = DefaultExtractorsFactory()
             .setConstantBitrateSeekingEnabled(true)
         return ExoPlayer.Builder(context, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(context, extractors))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(RoutingDataSource.Factory(DefaultDataSource.Factory(context), vault), extractors))
             .setTrackSelector(DefaultTrackSelector(context))
             .setAudioAttributes(
                 AudioAttributes.Builder()

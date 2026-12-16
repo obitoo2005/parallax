@@ -125,6 +125,8 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
     val watched by viewModel.watched.collectAsStateWithLifecycle()
     val dialogue by viewModel.dialogue.collectAsStateWithLifecycle()
     val overlay by viewModel.overlay.collectAsStateWithLifecycle()
+    // Private Space videos never appear in screenshots, recordings or the recent-apps preview.
+    com.parallax.player.ui.vault.SecureWindow(state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME)
     val bridge = LocalActivityBridge.current
     val activity = LocalActivity.current
     val context = LocalContext.current

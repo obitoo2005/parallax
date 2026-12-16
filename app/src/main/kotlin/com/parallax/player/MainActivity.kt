@@ -38,6 +38,18 @@ class MainActivity : ComponentActivity() {
     private val appViewModel: AppViewModel by viewModels()
     private val bridge = ActivityBridge()
 
+    @javax.inject.Inject lateinit var vault: com.parallax.player.vault.Vault
+
+    override fun onStart() {
+        super.onStart()
+        vault.onAppForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) vault.onAppBackground()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
