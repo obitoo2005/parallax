@@ -16,6 +16,9 @@ import com.parallax.player.data.repo.LibraryRepository
 import com.parallax.player.data.repo.MomentsRepository
 import com.parallax.player.data.settings.AppSettings
 import com.parallax.player.data.settings.SettingsRepository
+import com.parallax.player.data.settings.PictureStore
+import com.parallax.core.visual.VisualAdjustments
+import com.parallax.core.visual.VisualCodec
 import com.parallax.player.playback.PlaybackUiState
 import com.parallax.player.playback.PlayerController
 import com.parallax.player.playback.TrackOption
@@ -50,7 +53,19 @@ class PlayerViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     library: LibraryRepository,
     private val moments: MomentsRepository,
+    private val pictureStore: PictureStore,
 ) : ViewModel() {
+
+    val picturePresets: StateFlow<List<VisualCodec.Preset>> =
+        pictureStore.presets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun savePicturePreset(name: String, a: VisualAdjustments) {
+        viewModelScope.launch { pictureStore.savePreset(name, a) }
+    }
+
+    fun deletePicturePreset(name: String) {
+        viewModelScope.launch { pictureStore.deletePreset(name) }
+    }
 
     val state: StateFlow<PlaybackUiState> = controller.state
     val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())

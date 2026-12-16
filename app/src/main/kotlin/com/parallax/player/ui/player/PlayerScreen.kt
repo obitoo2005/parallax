@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
 /** How the picture fills the screen. */
 enum class FitMode { FIT, FILL, STRETCH, RATIO_16_9, RATIO_4_3, RATIO_21_9 }
 
-enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY }
+enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE }
 
 /** What the centre HUD is showing during a gesture. */
 private sealed interface Hud {

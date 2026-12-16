@@ -42,6 +42,8 @@ import com.parallax.player.data.db.VideoStateEntity
 import com.parallax.player.data.repo.LibraryVideo
 import com.parallax.player.data.settings.AppSettings
 import com.parallax.player.data.settings.SettingsRepository
+import com.parallax.player.data.settings.PictureStore
+import com.parallax.core.visual.VisualAdjustments
 import com.parallax.player.di.ApplicationScope
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -134,6 +136,12 @@ data class PlaybackUiState(
     /** Number of stretches this video skips (hidden scenes, or silence by a DNA rule). */
     val skipSpanCount: Int = 0,
     val clipEndMs: Long? = null,
+    /** Display-only picture adjustments in use now. */
+    val picture: VisualAdjustments = VisualAdjustments(),
+    /** True when [picture] is remembered for this video rather than used for all videos. */
+    val pictureRemembered: Boolean = false,
+    /** True while the user holds to compare with the original picture. */
+    val pictureCompare: Boolean = false,
 ) {
     val hasDuration: Boolean get() = durationMs != C.TIME_UNSET && durationMs > 0
     val hasNext: Boolean get() = queueIndex < queueSize - 1 || repeatMode == Player.REPEAT_MODE_ALL
@@ -154,6 +162,7 @@ class PlayerController @Inject constructor(
     private val holder: PlayerHolder,
     private val db: ParallaxDatabase,
     private val library: LibraryRepository,
+    private val pictureStore: PictureStore,
     settingsRepository: SettingsRepository,
     @ApplicationScope private val appScope: CoroutineScope,
 ) {
@@ -195,6 +204,10 @@ class PlayerController @Inject constructor(
     private var itemJob: Job? = null
     /** Speed from a restored checkpoint, applied once instead of the DNA speed. */
     private var restoreSpeed: Float? = null
+
+    // Picture adjustments (display only; the file is never changed).
+    private val visual = VisualEngine()
+    private var pictureJob: Job? = null
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -326,6 +339,8 @@ class PlayerController @Inject constructor(
         }
         queue = withSubs
         countedOpenFor = -1
+        val firstPicture = withContext(Dispatchers.IO) { pictureFor(first.videoId) }
+        preparePictureChain(firstPicture.first)
         player.setMediaItems(withSubs.map { it.toMediaItem() }, index, resumeAt)
         player.prepare()
         player.playWhenReady = true
@@ -606,6 +621,99 @@ class PlayerController @Inject constructor(
 
     // endregion
 
+    // region Picture
+
+    /** Adjustments for a video: its remembered ones, else the ones used for all videos. */
+    private suspend fun pictureFor(videoId: Long?): Pair<VisualAdjustments, Boolean> {
+        val remembered = videoId?.let { pictureStore.forVideo(it) }
+        return if (remembered != null) remembered to true else pictureStore.default() to false
+    }
+
+    /**
+     * Called before a new queue is prepared. Installs the effect chain when the picture needs one,
+     * and removes an unneeded chain so plain playback keeps its direct, cheaper path.
+     */
+    private fun preparePictureChain(a: VisualAdjustments) {
+        val needsChain = !a.isNeutral
+        val installed = visual.installedGamma != null
+        if (needsChain && !visual.fitsInstalled(a)) {
+            player.stop()
+            player.setVideoEffects(visual.buildEffects(a))
+        } else if (!needsChain && installed) {
+            player.stop()
+            player.setVideoEffects(emptyList())
+            visual.markUninstalled()
+            visual.update(a)
+        } else {
+            visual.update(a)
+        }
+    }
+
+    /** Shows [a] now. A new chain needs the player reloaded at the same spot, which is brief. */
+    private fun showPicture(a: VisualAdjustments, remembered: Boolean) {
+        when {
+            visual.fitsInstalled(a) -> visual.update(a)
+            a.isNeutral && visual.installedGamma == null -> visual.update(a)
+            else -> {
+                val prepared = player.playbackState != Player.STATE_IDLE && player.mediaItemCount > 0
+                val pos = player.currentPosition
+                val index = player.currentMediaItemIndex
+                val pwr = player.playWhenReady
+                if (prepared) player.stop()
+                player.setVideoEffects(visual.buildEffects(a))
+                if (prepared) {
+                    player.seekTo(index, pos)
+                    player.prepare()
+                    player.playWhenReady = pwr
+                }
+            }
+        }
+        _state.update { it.copy(picture = a, pictureRemembered = remembered, pictureCompare = false) }
+    }
+
+    /**
+     * Changes the picture. With [persist] false the change is only shown (for a slider being
+     * dragged); with true it is also saved, for this video if it has its own adjustments,
+     * otherwise for all videos.
+     */
+    fun setPicture(a: VisualAdjustments, persist: Boolean = true) {
+        if (!holder.isCreated) return
+        val remembered = _state.value.pictureRemembered
+        showPicture(a, remembered)
+        if (!persist) return
+        val id = _state.value.videoId
+        appScope.launch(Dispatchers.IO) {
+            if (remembered && id != null) pictureStore.rememberForVideo(id, a) else pictureStore.setDefault(a)
+        }
+    }
+
+    /** Keeps the current adjustments for this video only, or goes back to the ones for all videos. */
+    fun setPictureRemembered(remember: Boolean) {
+        val id = _state.value.videoId ?: return
+        val current = _state.value.picture
+        appScope.launch(Dispatchers.Main) {
+            if (remember) {
+                withContext(Dispatchers.IO) { pictureStore.rememberForVideo(id, current) }
+                _state.update { it.copy(pictureRemembered = true) }
+            } else {
+                val all = withContext(Dispatchers.IO) {
+                    pictureStore.rememberForVideo(id, null)
+                    pictureStore.default()
+                }
+                if (_state.value.videoId == id) showPicture(all, remembered = false)
+            }
+        }
+    }
+
+    /** While held, shows the original colours. A gamma change stays visible, because it is built into the chain. */
+    fun setPictureCompare(on: Boolean) {
+        val a = _state.value.picture
+        if (visual.installedGamma != null) visual.update(if (on) VisualAdjustments(gamma = a.gamma) else a)
+        _state.update { it.copy(pictureCompare = on) }
+    }
+
+    // endregion
+
     // region State publishing
 
     private fun publish() {
@@ -752,6 +860,12 @@ class PlayerController @Inject constructor(
         skipSpans = emptyList()
         skipCursor = if ((entry.startMs ?: 0L) == 0L) 0 else -1
         _state.update { it.copy(dnaPortraitLock = null, dnaRules = emptyList(), skipSpanCount = 0, clipEndMs = entry.endMs) }
+        pictureJob?.cancel()
+        pictureJob = appScope.launch(Dispatchers.Main) {
+            val (picture, remembered) = withContext(Dispatchers.IO) { pictureFor(entry.videoId) }
+            if (currentEntry()?.uri != entry.uri) return@launch
+            showPicture(picture, remembered)
+        }
         // Playback DNA: a speed remembered for this video wins; then category rules; then the default.
         itemJob?.cancel()
         itemJob = entry.videoId?.let { id ->

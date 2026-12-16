@@ -72,7 +72,7 @@ fun PlayerPanelSheet(
     onDismiss: () -> Unit,
 ) {
     val p = LocalPalette.current
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = panel == PlayerPanel.DIALOGUE || panel == PlayerPanel.XRAY)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = panel == PlayerPanel.DIALOGUE || panel == PlayerPanel.XRAY || panel == PlayerPanel.PICTURE)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = p.surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             when (panel) {
@@ -84,6 +84,7 @@ fun PlayerPanelSheet(
                 PlayerPanel.DIALOGUE -> DialoguePanel(state, dialogue, viewModel)
                 PlayerPanel.QUEUE -> QueuePanel(state, viewModel)
                 PlayerPanel.XRAY -> XRayPanel(state)
+                PlayerPanel.PICTURE -> PicturePanel(state, viewModel)
                 PlayerPanel.NONE -> Unit
             }
         }
@@ -91,12 +92,12 @@ fun PlayerPanelSheet(
 }
 
 @Composable
-private fun PanelTitle(text: String) {
+internal fun PanelTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = LocalPalette.current.textPrimary, modifier = Modifier.padding(bottom = 12.dp))
 }
 
 @Composable
-private fun OptionRow(label: String, selected: Boolean, enabled: Boolean = true, detail: String? = null, onClick: () -> Unit) {
+internal fun OptionRow(label: String, selected: Boolean, enabled: Boolean = true, detail: String? = null, onClick: () -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp),
@@ -111,7 +112,7 @@ private fun OptionRow(label: String, selected: Boolean, enabled: Boolean = true,
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, detail: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(label: String, checked: Boolean, detail: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -267,6 +268,11 @@ private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings,
     if (state.queueSize > 1) {
         OptionRow(stringResource(R.string.more_queue, state.queueIndex + 1, state.queueSize), selected = false) { onOpenPanel(PlayerPanel.QUEUE) }
     }
+    OptionRow(
+        stringResource(R.string.more_picture),
+        selected = !state.picture.isNeutral,
+        detail = stringResource(R.string.more_picture_detail),
+    ) { onOpenPanel(PlayerPanel.PICTURE) }
     OptionRow(stringResource(R.string.more_xray), selected = false, detail = stringResource(R.string.more_xray_detail)) { onOpenPanel(PlayerPanel.XRAY) }
     ToggleRow(
         stringResource(R.string.more_ambient),
