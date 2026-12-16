@@ -89,7 +89,7 @@ fun PlayerPanelSheet(
                 PlayerPanel.QUEUE -> QueuePanel(state, viewModel)
                 PlayerPanel.XRAY -> XRayPanel(state)
                 PlayerPanel.PICTURE -> PicturePanel(state, viewModel)
-                PlayerPanel.NONE, PlayerPanel.PLAYLIST -> Unit
+                PlayerPanel.NONE, PlayerPanel.PLAYLIST, PlayerPanel.SCOPE -> Unit
             }
         }
     }
@@ -279,6 +279,9 @@ private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings,
         detail = stringResource(R.string.more_picture_detail),
     ) { onOpenPanel(PlayerPanel.PICTURE) }
     OptionRow(stringResource(R.string.more_xray), selected = false, detail = stringResource(R.string.more_xray_detail)) { onOpenPanel(PlayerPanel.XRAY) }
+    if (state.uri != null && state.uri?.scheme != com.parallax.player.vault.VAULT_SCHEME) {
+        OptionRow(stringResource(R.string.scope_title), selected = false, detail = stringResource(R.string.scope_more_detail)) { onOpenPanel(PlayerPanel.SCOPE) }
+    }
     ToggleRow(
         stringResource(R.string.more_ambient),
         settings.ambientLight,

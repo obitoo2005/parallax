@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
 /** How the picture fills the screen. */
 enum class FitMode { FIT, FILL, STRETCH, RATIO_16_9, RATIO_4_3, RATIO_21_9 }
 
-enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST }
+enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST, SCOPE }
 
 /** What the centre HUD is showing during a gesture. */
 private sealed interface Hud {
@@ -118,7 +118,11 @@ private sealed interface Hud {
 }
 
 @Composable
-fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel()) {
+fun PlayerScreen(
+    onClose: () -> Unit,
+    onOpenVideoMicroscope: (uri: String, positionMs: Long, frameRate: Float?) -> Unit = { _, _, _ -> },
+    viewModel: PlayerViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val moments by viewModel.videoMoments.collectAsStateWithLifecycle()
@@ -431,7 +435,17 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
     }
 
     val playlistVideo = state.videoId
-    if (panel == PlayerPanel.PLAYLIST) {
+    if (panel == PlayerPanel.SCOPE) {
+        // Video Microscope opens on the frame showing now; the player stays paused there.
+        LaunchedEffect(Unit) {
+            val u = state.uri
+            panel = PlayerPanel.NONE
+            if (u != null && u.scheme != com.parallax.player.vault.VAULT_SCHEME) {
+                viewModel.controller.pause()
+                onOpenVideoMicroscope(u.toString(), viewModel.controller.player.currentPosition, state.frameRate)
+            }
+        }
+    } else if (panel == PlayerPanel.PLAYLIST) {
         if (playlistVideo == null) panel = PlayerPanel.NONE
         else {
             // The A-B loop, when set, becomes the range; otherwise the whole video is added.

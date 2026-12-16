@@ -936,4 +936,36 @@
     <string name="parallel_divider_first">Give A more space</string>
     <string name="parallel_divider_second">Give B more space</string>
     <string name="cd_parallel_divider">Divider between the two videos. Drag to resize.</string>
+
+    <!-- Video Microscope -->
+    <string name="scope_title">Video Microscope</string>
+    <string name="scope_more_detail">Inspect this frame pixel by pixel, with scopes and guides</string>
+    <string name="scope_loading">Decoding the frame…</string>
+    <string name="scope_failed_title">This frame couldn\'t be decoded</string>
+    <string name="scope_failed_body">Android\'s frame extractor couldn\'t read a frame from this video.</string>
+    <string name="scope_move_point">Move the sample point by one pixel</string>
+    <string name="scope_move_left">Move left</string>
+    <string name="scope_move_right">Move right</string>
+    <string name="scope_move_up">Move up</string>
+    <string name="scope_move_down">Move down</string>
+    <string name="scope_scopes">Scope</string>
+    <string name="scope_histogram">Histogram</string>
+    <string name="scope_waveform">Waveform</string>
+    <string name="scope_off">Off</string>
+    <string name="scope_clipping">Highlights clipped: %1$s%% · Shadows crushed: %2$s%%</string>
+    <string name="scope_waveform_note">Luma waveform across the width of the frame. Lines mark 0, 50 and 100%.</string>
+    <string name="scope_zoom">Zoom</string>
+    <string name="scope_zoom_value">%1$d×</string>
+    <string name="scope_sample">Sample</string>
+    <string name="scope_sample_value">%1$d×%2$d px</string>
+    <string name="scope_grid">Grid</string>
+    <string name="scope_grid_thirds">Thirds</string>
+    <string name="scope_grid_fine">Fine</string>
+    <string name="scope_loupe">Magnifier</string>
+    <string name="scope_safe">Safe-area guides (93% action, 90% title)</string>
+    <string name="scope_size">Frame %1$d × %2$d</string>
+    <string name="scope_size_scaled">Frame %1$d × %2$d, shown at %3$d × %4$d to fit in memory</string>
+    <string name="scope_source_note">This is the decoded frame Android\'s frame extractor returns for this time. HDR video arrives tone-mapped to SDR, so these levels are SDR levels.</string>
+    <string name="scope_readout_main">%1$s · R %2$d G %3$d B %4$d</string>
+    <string name="scope_readout_more">H %1$d° S %2$d%% V %3$d%% · Luma %4$d%% · Pixel %5$d, %6$d</string>
 </resources>

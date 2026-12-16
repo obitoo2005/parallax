@@ -41,7 +41,7 @@ Last updated: 2026-12-16.
 | 14.14 | Video X-Ray | Implemented | Live decoder names, codecs, resolution, frame rate, bitrate, buffer, rendered/dropped/skipped frames. |
 | 14.15 | Echo Moments | Implemented | Finds moments in other videos that look and sound like the current one, from the analysis. |
 | 14.16 | Temporal Playlists | Implemented | Playlist entries can be a whole video or a time range: add from a video's details, from the player (the A-B loop becomes the range) or all visible scenes from the Scene Deck. Plays in order and moves on at each range's end. Save as one video joins every part into a new MP4 with Media3 Transformer, scaled to the first part's size with black bars, HDR converted to standard range; originals untouched. Missing: per-segment speed or picture settings, transitions between parts. |
-| 14.17 | Video Microscope | Not started | |
+| 14.17 | Video Microscope | Implemented | Opened from the player's More panel on the paused frame. Uses the decoded frame from Android's frame extractor (closest frame, not a keyframe), steps frame by frame, and offers a movable magnifier at 2× to 32× with a pixel grid, colour sampling (1, 3×3 or 5×5 pixels; hex, RGB, HSV, luma), RGB and luma histogram with clipping figures, a luma waveform, thirds and fine grids, and 93% and 90% safe-area guides. Frames beyond 4K are scaled down to fit in memory and it says so. HDR arrives tone-mapped to SDR. Not offered for Private Space videos. Not tried on a device. |
 | 14.18 | Focus Lens | Not started | |
 | 14.19 | Playback Time Machine | Implemented | Checkpoints of the queue, position, speed and modes, saved automatically when a queue is replaced (up to 30) or by hand; restore or delete. Private Space playback is never saved. |
 | 14.20 | Scene Deck | Implemented | Scenes from the analysis as cards: reorder, tag, hide (hidden scenes are skipped during playback, but you can still seek into them), play the deck as clips. |
@@ -62,7 +62,7 @@ Last updated: 2026-12-16.
 | 29 | Permissions and storage | Implemented | READ_MEDIA_VIDEO (13+), READ_MEDIA_VISUAL_USER_SELECTED (14+), READ_EXTERNAL_STORAGE (12 and lower), notifications. No all-files access. |
 | 30 | Performance engineering | Not started | No profiling yet. Baseline profile not generated. |
 | 31 | Security and privacy | Implemented | No network permission, no analytics, backup rules exclude all app data. Private Space encrypts stored media with keys bound to the device. Not audited by a third party. |
-| 32 | Production testing | In progress | 66 unit tests in `core` pass locally and on CI (analysis, queues, subtitles, colour maths, audio mixing, vault encryption, timeline and sync maths). No Android unit, UI or device tests yet. |
+| 32 | Production testing | In progress | 71 unit tests in `core` pass locally and on CI (analysis, queues, subtitles, colour maths, audio mixing, vault encryption, timeline and sync maths, frame scopes). No Android unit, UI or device tests yet. |
 | 33 | Release engineering | In progress | CI builds a debug APK. No release signing, R8 tuning or store listing. |
 | 34 | Implementation strategy | In progress | Foundation first; see `docs/ROADMAP.md`. |
 | 35 | Coding-agent behavior | In progress | This matrix and `docs/NEXT.md` carry the honest state. |

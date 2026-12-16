@@ -6,6 +6,8 @@ import com.parallax.player.ui.navigation.VaultRoute
 import com.parallax.player.ui.navigation.PlaylistsRoute
 import com.parallax.player.ui.navigation.PlaylistRoute
 import com.parallax.player.ui.navigation.ParallelRoute
+import com.parallax.player.ui.navigation.VideoMicroscopeRoute
+import com.parallax.player.ui.scope.VideoMicroscopeScreen
 import com.parallax.player.ui.parallel.ParallelRealityScreen
 import com.parallax.player.ui.playlists.PlaylistsScreen
 import com.parallax.player.ui.playlists.PlaylistDetailScreen
@@ -262,7 +264,21 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
                             )
                         }
-                        composable<PlayerRoute> { PlayerScreen(onClose = { nav.popBackStack() }) }
+                        composable<PlayerRoute> {
+                            PlayerScreen(
+                                onClose = { nav.popBackStack() },
+                                onOpenVideoMicroscope = { u, ms, fr -> nav.navigate(VideoMicroscopeRoute(u, ms, fr ?: 0f)) },
+                            )
+                        }
+                        composable<VideoMicroscopeRoute> { entry ->
+                            val r = entry.toRoute<VideoMicroscopeRoute>()
+                            VideoMicroscopeScreen(
+                                uri = android.net.Uri.parse(r.uri),
+                                positionMs = r.positionMs,
+                                frameRate = r.frameRate.takeIf { it > 0f },
+                                onBack = { nav.popBackStack() },
+                            )
+                        }
                     }
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
                 }
