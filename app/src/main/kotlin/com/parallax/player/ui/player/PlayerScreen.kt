@@ -217,8 +217,10 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
         uri?.let(viewModel::exportAdjusted)
     }
 
-    BackHandler(enabled = panel != PlayerPanel.NONE || locked) {
-        if (panel != PlayerPanel.NONE) panel = PlayerPanel.NONE
+    var microscopeAt by remember { mutableLongStateOf(-1L) }
+    BackHandler(enabled = panel != PlayerPanel.NONE || locked || microscopeAt >= 0) {
+        if (microscopeAt >= 0) microscopeAt = -1
+        else if (panel != PlayerPanel.NONE) panel = PlayerPanel.NONE
     }
 
     if (!state.hasMedia) {
@@ -391,9 +393,23 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
                         onMoment = { viewModel.saveMoment(palette.accent.toArgb()); interactionTick++ },
                         onSeekPreview = { scrubPreviewMs = it; interactionTick++ },
                         onSeekCommit = { c.seekTo(it); scrubPreviewMs = -1 },
+                        onMicroscope = if (state.uri == null || state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME) null else { ms -> microscopeAt = ms },
                         controller = c,
                     )
                 }
+            }
+
+            val microscopeUri = state.uri
+            if (microscopeAt >= 0 && microscopeUri != null && state.hasDuration) {
+                TimeMicroscopePanel(
+                    uri = microscopeUri,
+                    durationMs = state.durationMs,
+                    frameRate = state.frameRate,
+                    startMs = microscopeAt,
+                    onJump = { c.seekTo(it); microscopeAt = -1 },
+                    onClose = { microscopeAt = -1 },
+                    modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
+                )
             }
 
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 80.dp))
@@ -489,6 +505,7 @@ private fun Controls(
     onMoment: () -> Unit,
     onSeekPreview: (Long) -> Unit,
     onSeekCommit: (Long) -> Unit,
+    onMicroscope: ((Long) -> Unit)?,
     controller: com.parallax.player.playback.PlayerController,
 ) {
     val minimal = mode == ControlMode.MINIMAL
@@ -582,6 +599,8 @@ private fun Controls(
                 onPreview = onSeekPreview,
                 onCommit = onSeekCommit,
                 modifier = Modifier.padding(horizontal = 8.dp),
+                onLongPress = onMicroscope,
+                longPressLabel = stringResource(R.string.microscope_open),
             )
             if (!minimal) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {

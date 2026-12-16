@@ -1,5 +1,6 @@
 package com.parallax.player.ui.components
 
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -40,20 +41,25 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.video.videoFrameMillis
+import coil3.video.videoFrameOption
 import com.parallax.core.format.Formatters
 import com.parallax.player.data.repo.LibraryVideo
 import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
 
-/** A frame from the video itself, read by Coil's video decoder; never a stock picture. */
+/**
+ * A frame from the video itself, read by Coil's video decoder; never a stock picture. [exact]
+ * decodes the frame closest to [frameMs] instead of the nearest keyframe, which is slower.
+ */
 @Composable
-fun VideoThumbnail(uri: Uri, frameMs: Long?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+fun VideoThumbnail(uri: Uri, frameMs: Long?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, exact: Boolean = false) {
     val ctx = LocalContext.current
     val p = LocalPalette.current
     AsyncImage(
         model = ImageRequest.Builder(ctx)
             .data(uri)
             .videoFrameMillis(frameMs ?: 1_000L)
+            .videoFrameOption(if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
             .crossfade(true)
             .build(),
         contentDescription = null,

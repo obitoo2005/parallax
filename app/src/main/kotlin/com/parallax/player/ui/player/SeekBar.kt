@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -43,7 +44,11 @@ fun SeekBar(
     onPreview: (Long) -> Unit,
     onCommit: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the Time Microscope at a position. Null where it isn't offered. */
+    onLongPress: ((Long) -> Unit)? = null,
+    longPressLabel: String? = null,
 ) {
+    val longPress by rememberUpdatedState(onLongPress)
     val accent = LocalPalette.current.accent
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var dragging by remember { mutableStateOf(false) }
@@ -66,9 +71,13 @@ fun SeekBar(
                 val total = durationMs.coerceAtLeast(1).toFloat()
                 progressBarRangeInfo = ProgressBarRangeInfo(positionMs.toFloat(), 0f..total)
                 setProgress { target -> commit(target.toLong()); true }
+                if (onLongPress != null) onLongClick(longPressLabel) { longPress?.invoke(positionMs); true }
             }
             .pointerInput(Unit) {
-                detectTapGestures { offset -> commit(msAt(offset.x, size.width.toFloat())) }
+                detectTapGestures(
+                    onLongPress = { offset -> longPress?.invoke(msAt(offset.x, size.width.toFloat())) },
+                    onTap = { offset -> commit(msAt(offset.x, size.width.toFloat())) },
+                )
             }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
