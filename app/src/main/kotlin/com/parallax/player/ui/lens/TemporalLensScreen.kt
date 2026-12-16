@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -309,6 +310,18 @@ private fun SceneDeck(v: LibraryVideo, deck: List<DeckScene>, vm: LensViewModel,
             Text(stringResource(R.string.deck_play), Modifier.padding(start = 6.dp))
         }
         OutlinedButton(onClick = vm::resetDeck) { Text(stringResource(R.string.deck_reset)) }
+    }
+    var addingToPlaylist by remember { mutableStateOf(false) }
+    TextButton(onClick = { addingToPlaylist = true }, enabled = deck.any { !it.hidden }) {
+        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null)
+        Text(stringResource(R.string.deck_add_to_playlist), Modifier.padding(start = 6.dp))
+    }
+    if (addingToPlaylist) {
+        com.parallax.player.ui.playlists.AddToPlaylistDialog(
+            videoId = v.id,
+            ranges = deck.filter { !it.hidden }.map { it.scene.startMs to it.scene.endMs },
+            onDone = { addingToPlaylist = false },
+        )
     }
     deck.forEachIndexed { i, d ->
         Row(

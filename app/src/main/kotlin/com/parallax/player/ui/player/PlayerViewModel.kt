@@ -123,6 +123,8 @@ class PlayerViewModel @Inject constructor(
     private val messages = Channel<String>(Channel.BUFFERED)
     val messageFlow: Flow<String> = messages.receiveAsFlow()
 
+    fun showMessage(text: String) { messages.trySend(text) }
+
     init {
         // Re-read the remembered subtitle file whenever the current item changes.
         viewModelScope.launch {

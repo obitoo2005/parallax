@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
 /** How the picture fills the screen. */
 enum class FitMode { FIT, FILL, STRETCH, RATIO_16_9, RATIO_4_3, RATIO_21_9 }
 
-enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE }
+enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST }
 
 /** What the centre HUD is showing during a gesture. */
 private sealed interface Hud {
@@ -430,7 +430,21 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
         }
     }
 
-    if (panel != PlayerPanel.NONE) {
+    val playlistVideo = state.videoId
+    if (panel == PlayerPanel.PLAYLIST) {
+        if (playlistVideo == null) panel = PlayerPanel.NONE
+        else {
+            // The A-B loop, when set, becomes the range; otherwise the whole video is added.
+            val a = state.abStartMs
+            val b = state.abEndMs
+            val added = stringResource(R.string.playlist_added)
+            com.parallax.player.ui.playlists.AddToPlaylistDialog(
+                videoId = playlistVideo,
+                ranges = if (a != null && b != null) listOf(minOf(a, b) to maxOf(a, b)) else null,
+                onDone = { ok -> panel = PlayerPanel.NONE; if (ok) viewModel.showMessage(added) },
+            )
+        }
+    } else if (panel != PlayerPanel.NONE) {
         PlayerPanelSheet(
             panel = panel,
             state = state,

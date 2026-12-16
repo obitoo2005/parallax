@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
@@ -71,6 +72,7 @@ fun LibraryScreen(
     onOpenDetails: (Long) -> Unit,
     onPlay: (List<LibraryVideo>, Int) -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenPlaylists: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,6 +84,9 @@ fun LibraryScreen(
             title = stringResource(R.string.nav_library),
             subtitle = ready?.let { pluralStringResource(R.plurals.library_count_of, it.videos.size, it.videos.size, it.total) },
             actions = {
+                IconButton(onClick = onOpenPlaylists) {
+                    Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, stringResource(R.string.playlists_title))
+                }
                 IconButton(onClick = onOpenQueue) {
                     Icon(Icons.Rounded.AutoAwesomeMotion, stringResource(R.string.qq_title))
                 }

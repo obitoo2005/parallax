@@ -3,6 +3,7 @@ package com.parallax.player.ui.library
 import com.parallax.player.ui.components.GenomeStrip
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,6 +148,14 @@ private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay
         OutlinedButton(onClick = onOpenLens, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Insights, null)
             Text(stringResource(R.string.lens_open), modifier = Modifier.padding(start = 6.dp))
+        }
+        var addingToPlaylist by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { addingToPlaylist = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null)
+            Text(stringResource(R.string.playlist_add_title), modifier = Modifier.padding(start = 6.dp))
+        }
+        if (addingToPlaylist) {
+            com.parallax.player.ui.playlists.AddToPlaylistDialog(v.id, null, onDone = { addingToPlaylist = false })
         }
         s.genome?.let { g ->
             Column {

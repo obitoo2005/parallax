@@ -848,4 +848,46 @@
     <string name="microscope_jump">Play from %1$s</string>
     <string name="cd_microscope_earlier">Earlier</string>
     <string name="cd_microscope_later">Later</string>
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_empty_title">No playlists yet</string>
+    <string name="playlists_empty_body">Make a playlist of whole videos or just the parts you want, such as a scene from one video and a few minutes of another.</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_new_name">Or name a new playlist</string>
+    <string name="playlist_create_add">Create and add</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_body">This removes the playlist only. Your videos stay where they are.</string>
+    <string name="playlist_empty_title">This playlist is empty</string>
+    <string name="playlist_empty_body">Add a whole video from its details page, a range from the player (set an A-B loop first), or scenes from the Scene Deck.</string>
+    <string name="playlist_summary">%1$d entries · %2$s in total</string>
+    <string name="playlist_play">Play</string>
+    <string name="playlist_export">Save as one video</string>
+    <string name="playlist_exporting">Joining the parts: %1$d%%</string>
+    <string name="playlist_exported">Saved as a new video: %1$s</string>
+    <string name="playlist_export_failed">Couldn\'t save the video: %1$s</string>
+    <string name="playlist_export_cancelled">Stopped. Nothing was saved.</string>
+    <string name="playlist_export_note">Saving joins every part into a new MP4 in Movies/Parallax, sized to the first part with black bars where shapes differ. HDR parts are converted to standard range. Your original files aren\'t changed. Needs Android 10 or newer.</string>
+    <string name="playlist_entry_missing">This video is no longer in your library</string>
+    <string name="playlist_range">%1$s to %2$s · %3$s</string>
+    <string name="playlist_whole">Whole video · %1$s</string>
+    <string name="playlist_remove">Remove from playlist</string>
+    <string name="playlist_add_title">Add to playlist</string>
+    <string name="playlist_add_whole">The whole video will be added.</string>
+    <string name="playlist_add_range">Only %1$s to %2$s will be added.</string>
+    <string name="playlist_add_detail_range">Adds the A-B loop range</string>
+    <string name="playlist_add_detail_whole">Adds the whole video. Set an A-B loop to add only part of it.</string>
+    <string name="playlist_added">Added to the playlist</string>
+    <string name="deck_add_to_playlist">Add visible scenes to a playlist</string>
+    <plurals name="playlist_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <plurals name="playlist_missing">
+        <item quantity="one">%d video is missing and will be skipped</item>
+        <item quantity="other">%d videos are missing and will be skipped</item>
+    </plurals>
+    <plurals name="playlist_add_scenes">
+        <item quantity="one">%d scene will be added as its own part.</item>
+        <item quantity="other">%d scenes will be added, each as its own part.</item>
+    </plurals>
 </resources>

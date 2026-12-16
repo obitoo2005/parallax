@@ -138,6 +138,12 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlists ORDER BY updatedAtMs DESC")
     fun observePlaylists(): Flow<List<PlaylistEntity>>
 
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    fun observePlaylist(id: Long): Flow<PlaylistEntity?>
+
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    suspend fun getPlaylist(id: Long): PlaylistEntity?
+
     @Query("SELECT * FROM playlist_entries WHERE playlistId = :playlistId ORDER BY position")
     fun observeEntries(playlistId: Long): Flow<List<PlaylistEntryEntity>>
 

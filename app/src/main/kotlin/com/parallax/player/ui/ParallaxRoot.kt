@@ -3,6 +3,10 @@ package com.parallax.player.ui
 import com.parallax.player.ui.timemachine.TimeMachineScreen
 import com.parallax.player.ui.navigation.TimeMachineRoute
 import com.parallax.player.ui.navigation.VaultRoute
+import com.parallax.player.ui.navigation.PlaylistsRoute
+import com.parallax.player.ui.navigation.PlaylistRoute
+import com.parallax.player.ui.playlists.PlaylistsScreen
+import com.parallax.player.ui.playlists.PlaylistDetailScreen
 import com.parallax.player.ui.vault.VaultScreen
 import com.parallax.player.ui.dna.DnaScreen
 import com.parallax.player.ui.queue.QuantumQueueScreen
@@ -187,6 +191,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenDetails = { nav.navigate(DetailsRoute(it)) },
                                 onPlay = appViewModel::play,
                                 onOpenQueue = { nav.navigate(QuantumQueueRoute) { launchSingleTop = true } },
+                                onOpenPlaylists = { nav.navigate(PlaylistsRoute) { launchSingleTop = true } },
                             )
                         }
                         composable<MomentsRoute> { MomentsScreen(onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } }) }
@@ -227,6 +232,16 @@ private fun AppShell(appViewModel: AppViewModel) {
                         composable<DnaRoute> { DnaScreen(onBack = { nav.popBackStack() }) }
                         composable<TimeMachineRoute> {
                             TimeMachineScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })
+                        }
+                        composable<PlaylistsRoute> {
+                            PlaylistsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(PlaylistRoute(it)) })
+                        }
+                        composable<PlaylistRoute> { entry ->
+                            PlaylistDetailScreen(
+                                playlistId = entry.toRoute<PlaylistRoute>().playlistId,
+                                onBack = { nav.popBackStack() },
+                                onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
+                            )
                         }
                         composable<VaultRoute> {
                             VaultScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })

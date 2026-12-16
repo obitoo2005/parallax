@@ -89,7 +89,7 @@ fun PlayerPanelSheet(
                 PlayerPanel.QUEUE -> QueuePanel(state, viewModel)
                 PlayerPanel.XRAY -> XRayPanel(state)
                 PlayerPanel.PICTURE -> PicturePanel(state, viewModel)
-                PlayerPanel.NONE -> Unit
+                PlayerPanel.NONE, PlayerPanel.PLAYLIST -> Unit
             }
         }
     }
@@ -254,6 +254,12 @@ private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings,
         ),
     ) { vm.controller.cycleRepeat() }
     ToggleRow(stringResource(R.string.more_shuffle), state.shuffle) { vm.controller.toggleShuffle() }
+    if (state.videoId != null) {
+        OptionRow(
+            stringResource(R.string.playlist_add_title), selected = false,
+            detail = stringResource(if (state.abStartMs != null && state.abEndMs != null) R.string.playlist_add_detail_range else R.string.playlist_add_detail_whole),
+        ) { onOpenPanel(PlayerPanel.PLAYLIST) }
+    }
     OptionRow(stringResource(R.string.more_sleep), selected = state.sleepAtMs != null || state.sleepAfterCurrent) { onOpenPanel(PlayerPanel.SLEEP) }
     OptionRow(
         stringResource(R.string.more_ab),

@@ -27,6 +27,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object DnaRoute
 @Serializable data object TimeMachineRoute
 @Serializable data object VaultRoute
+@Serializable data object PlaylistsRoute
+@Serializable data class PlaylistRoute(val playlistId: Long)
 
 enum class TopDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector) {
     DISCOVER(DiscoverRoute, R.string.nav_discover, Icons.Rounded.AutoAwesome),

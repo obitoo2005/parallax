@@ -26,12 +26,12 @@ Last updated: 2026-12-16.
 | 13 | Subtitle laboratory | Implemented | Embedded track selection, external SRT/VTT/ASS (text) loading through SAF, style (size, background, bold, outline), Dialogue Navigator with search. For a loaded file: delay in 0.1 s and 1 s steps, frame-rate fix (23.976, 24, 25), save an adjusted copy as a new SRT (the original is untouched). Second subtitle file shown above the main line. Pause after each line, repeat line and copy line, which also work for embedded tracks. Re-timing and lookup are tested in `core`. Missing: delay for embedded tracks (the player gives no full list of their lines), editing, translation, vocabulary bookmarks. |
 | 14 | Signature features | In progress | See 14.1 to 14.20. |
 | 14.1 | Temporal Lens | Implemented | On-device analysis (scene cuts, motion, loudness, silences, brightness) feeds a layered timeline with watched ranges, replay heat and moments; scrub with a frame preview and play from any point. Background analysis while charging is optional. |
-| 14.2 | Time Microscope | Not started | Frame stepping exists in Precision mode; the dedicated tool does not. |
+| 14.2 | Time Microscope | Implemented | Hold the player's seek bar to open a filmstrip that zooms from the whole video to an hour, ten minutes, a minute, ten seconds, one second and single frames. Wide levels show nearby keyframes and say they are approximate; narrow levels decode exact frames. Single-frame times are worked out from the frame rate, and that level is left out when the frame rate is unknown. Not offered for Private Space videos. |
 | 14.3 | Video Genome | Implemented | A compact visual fingerprint drawn from the analysis, shown in Details and the Lens, and used for Similar videos. |
 | 14.4 | Parallel Reality | Not started | |
 | 14.5 | Personal Memory Graph | Not started | Session history is recorded and can feed it later. |
 | 14.6 | Ghost Timeline | Implemented | Watched ranges and replay heat recorded per video, drawn in details and on the seek bar, with clear. Range math tested in `core`. |
-| 14.7 | Living Thumbnails | Not started | |
+| 14.7 | Living Thumbnails | Implemented | Hold a video card in the library grid or Discover and slide sideways to see frames from across the video with the time shown; hold without sliding opens the menu. The list rows layout keeps plain thumbnails. |
 | 14.8 | Moment Capsules | In progress | Moments save time, frame, subtitle line, speed and accent color; edit, search, delete, play from moment. Missing: capsule bundling and export. |
 | 14.9 | Video Teleport | Implemented | Type a moment ("quiet part", "loud scene", a line of dialogue, a time) and jump there across analysed videos and loaded subtitles. Query parsing is tested in `core`. |
 | 14.10 | Quantum Queue | Implemented | Builds a queue from rules (time budget, count, length, folders, alternate folders, skip watched, unfinished first, shuffle) with a preview that explains what was left out; pin or drop items. Tested in `core`. |
@@ -62,7 +62,7 @@ Last updated: 2026-12-16.
 | 29 | Permissions and storage | Implemented | READ_MEDIA_VIDEO (13+), READ_MEDIA_VISUAL_USER_SELECTED (14+), READ_EXTERNAL_STORAGE (12 and lower), notifications. No all-files access. |
 | 30 | Performance engineering | Not started | No profiling yet. Baseline profile not generated. |
 | 31 | Security and privacy | Implemented | No network permission, no analytics, backup rules exclude all app data. Private Space encrypts stored media with keys bound to the device. Not audited by a third party. |
-| 32 | Production testing | In progress | 58 unit tests in `core` pass locally and on CI (analysis, queues, subtitles, colour maths, audio mixing, vault encryption). No Android unit, UI or device tests yet. |
+| 32 | Production testing | In progress | 63 unit tests in `core` pass locally and on CI (analysis, queues, subtitles, colour maths, audio mixing, vault encryption). No Android unit, UI or device tests yet. |
 | 33 | Release engineering | In progress | CI builds a debug APK. No release signing, R8 tuning or store listing. |
 | 34 | Implementation strategy | In progress | Foundation first; see `docs/ROADMAP.md`. |
 | 35 | Coding-agent behavior | In progress | This matrix and `docs/NEXT.md` carry the honest state. |

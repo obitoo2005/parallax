@@ -18,6 +18,9 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.effect.Presentation
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
@@ -65,7 +68,7 @@ class StudioEngine @Inject constructor(
         val edited = EditedMediaItem.Builder(item).build()
         val temp = File(context.cacheDir, "studio_${System.currentTimeMillis()}.mp4")
         try {
-            runTransformer(edited, temp, audioOnly = false, onProgress = onProgress)
+            runTransformer(temp, audioOnly = false, onProgress = onProgress) { t, path -> t.start(edited, path) }
             val name = "${safe(baseName)}_trim_${stamp(startMs)}-${stamp(endMs)}.mp4"
             return publish(temp, name, "video/mp4", MediaStore.Video.Media.getContentUri(volume()), "${Environment.DIRECTORY_MOVIES}/Parallax")
         } finally {
@@ -85,9 +88,52 @@ class StudioEngine @Inject constructor(
         val edited = EditedMediaItem.Builder(builder.build()).setRemoveVideo(true).build()
         val temp = File(context.cacheDir, "studio_${System.currentTimeMillis()}.m4a")
         try {
-            runTransformer(edited, temp, audioOnly = true, onProgress = onProgress)
+            runTransformer(temp, audioOnly = true, onProgress = onProgress) { t, path -> t.start(edited, path) }
             val name = "${safe(baseName)}_audio.m4a"
             return publish(temp, name, "audio/mp4", MediaStore.Audio.Media.getContentUri(volume()), "${Environment.DIRECTORY_MUSIC}/Parallax")
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** One range of a source video for [joinSegments]. Null ends mean the start or end of the video. */
+    data class Segment(val uri: Uri, val startMs: Long?, val endMs: Long?)
+
+    /**
+     * Joins [segments] into one new MP4 in Movies/Parallax: a temporal playlist exported as a real
+     * video. Every segment is scaled to fit [width]×[height] with black bars where shapes differ,
+     * and HDR sources are converted to SDR so they can be joined. Videos without sound get silence.
+     */
+    suspend fun joinSegments(
+        segments: List<Segment>,
+        baseName: String,
+        width: Int,
+        height: Int,
+        anyHdr: Boolean,
+        onProgress: (Int) -> Unit,
+    ): StudioOutput {
+        require(segments.isNotEmpty()) { "Nothing to export" }
+        val w = (width.coerceIn(160, 3840) / 2) * 2
+        val h = (height.coerceIn(160, 3840) / 2) * 2
+        val fit = Effects(emptyList(), listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)))
+        val items = segments.map { seg ->
+            val builder = MediaItem.Builder().setUri(seg.uri)
+            if (seg.startMs != null || seg.endMs != null) {
+                val clip = MediaItem.ClippingConfiguration.Builder()
+                seg.startMs?.let { clip.setStartPositionMs(it) }
+                seg.endMs?.let { clip.setEndPositionMs(it) }
+                builder.setClippingConfiguration(clip.build())
+            }
+            EditedMediaItem.Builder(builder.build()).setEffects(fit).build()
+        }
+        val composition = Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items)).apply {
+            if (anyHdr) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+        }.build()
+        val temp = File(context.cacheDir, "studio_${System.currentTimeMillis()}.mp4")
+        try {
+            runTransformer(temp, audioOnly = false, onProgress = onProgress) { t, path -> t.start(composition, path) }
+            val name = "${safe(baseName)}_playlist.mp4"
+            return publish(temp, name, "video/mp4", MediaStore.Video.Media.getContentUri(volume()), "${Environment.DIRECTORY_MOVIES}/Parallax")
         } finally {
             temp.delete()
         }
@@ -147,7 +193,7 @@ class StudioEngine @Inject constructor(
         }
 
     // Transformer must run on a thread with a Looper; the main thread is used and progress is polled.
-    private suspend fun runTransformer(edited: EditedMediaItem, output: File, audioOnly: Boolean, onProgress: (Int) -> Unit) =
+    private suspend fun runTransformer(output: File, audioOnly: Boolean, onProgress: (Int) -> Unit, start: (Transformer, String) -> Unit) =
         withContext(Dispatchers.Main) {
             coroutineScope {
                 val done = CompletableDeferred<Unit>()
@@ -159,7 +205,7 @@ class StudioEngine @Inject constructor(
                         done.completeExceptionally(StudioException(exportException.message ?: "Export failed (${exportException.errorCodeName})"))
                     }
                 }).build()
-                transformer.start(edited, output.absolutePath)
+                start(transformer, output.absolutePath)
                 val poller = launch {
                     val holder = ProgressHolder()
                     while (isActive) {
