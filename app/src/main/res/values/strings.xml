@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Parallax</string>
+    <string name="shortcut_resume_short">Resume</string>
+    <string name="shortcut_resume_long">Resume the last video</string>
+    <string name="shortcut_surprise_short">Surprise me</string>
+    <string name="shortcut_surprise_long">Play something from your library</string>
+    <string name="subtitle_external">External subtitles</string>
+</resources>

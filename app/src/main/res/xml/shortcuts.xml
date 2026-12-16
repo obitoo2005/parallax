@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_resume"
+        android:shortcutId="resume_last"
+        android:shortcutShortLabel="@string/shortcut_resume_short"
+        android:shortcutLongLabel="@string/shortcut_resume_long">
+        <intent
+            android:action="com.parallax.player.action.RESUME_LAST"
+            android:targetClass="com.parallax.player.MainActivity"
+            android:targetPackage="com.parallax.player" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_surprise"
+        android:shortcutId="surprise_me"
+        android:shortcutShortLabel="@string/shortcut_surprise_short"
+        android:shortcutLongLabel="@string/shortcut_surprise_long">
+        <intent
+            android:action="com.parallax.player.action.SURPRISE"
+            android:targetClass="com.parallax.player.MainActivity"
+            android:targetPackage="com.parallax.player" />
+    </shortcut>
+</shortcuts>

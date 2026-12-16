@@ -1,0 +1,62 @@
+package com.parallax.player.playback
+
+import android.content.Context
+import androidx.annotation.MainThread
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.extractor.DefaultExtractorsFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Owns the single ExoPlayer instance for the whole app. The playback service wraps it in a
+ * MediaSession; screens use it through [PlayerController]. One instance means no duplicate
+ * players or leaked surfaces when moving between the full player, the mini-player and PiP.
+ */
+@Singleton
+class PlayerHolder @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private var instance: ExoPlayer? = null
+
+    val isCreated: Boolean get() = instance != null
+
+    val player: ExoPlayer
+        @MainThread get() = instance ?: create().also { instance = it }
+
+    @OptIn(UnstableApi::class)
+    private fun create(): ExoPlayer {
+        val renderers = DefaultRenderersFactory(context)
+            // If the preferred hardware decoder fails to initialise, try the next one instead of failing.
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        val extractors = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+        return ExoPlayer.Builder(context, renderers)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(context, extractors))
+            .setTrackSelector(DefaultTrackSelector(context))
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+    }
+
+    @MainThread
+    fun release() {
+        instance?.release()
+        instance = null
+    }
+}
