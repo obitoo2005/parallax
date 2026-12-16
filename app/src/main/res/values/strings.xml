@@ -449,4 +449,97 @@
     <string name="cap_decoders">VIDEO DECODERS</string>
     <string name="cap_hardware">hardware</string>
     <string name="cap_software">software</string>
+
+    <!-- Temporal Lens -->
+    <string name="lens_title">Temporal Lens</string>
+    <string name="lens_open">Open Temporal Lens</string>
+    <string name="lens_not_analyzed_title">This video hasn\'t been analysed yet</string>
+    <string name="lens_not_analyzed_body">Analysis samples frames and sound on this phone to find scenes, motion, quiet stretches and colours. Nothing leaves the device. A long video can take a few minutes, and you can leave this screen while it runs.</string>
+    <string name="lens_analyze">Analyse video</string>
+    <string name="lens_queued">Waiting to analyse (number %1$d in line)</string>
+    <string name="lens_running">Analysing… %1$d%%</string>
+    <string name="lens_running_note">Analysis runs while the app is open. You can keep using Parallax.</string>
+    <string name="lens_failed_title">Analysis didn\'t finish</string>
+    <string name="lens_failed_body">The video couldn\'t be analysed: %1$s</string>
+    <string name="lens_stale">The file changed after it was analysed, so these layers may be out of date.</string>
+    <string name="lens_reanalyze">Analyse again</string>
+    <string name="lens_timeline">Layers</string>
+    <string name="cd_lens_timeline">Layered timeline. Tap or drag to pick a point.</string>
+    <string name="lens_row_scenes">Scenes</string>
+    <string name="lens_row_motion">Motion</string>
+    <string name="lens_row_audio">Sound</string>
+    <string name="lens_row_brightness">Brightness</string>
+    <string name="lens_row_watched">Watched</string>
+    <string name="lens_row_moments">Moments</string>
+    <string name="lens_no_audio">No sound track could be decoded, so the sound layer is empty.</string>
+    <plurals name="lens_summary">
+        <item quantity="one">%1$d scene, %2$d quiet stretches</item>
+        <item quantity="other">%1$d scenes, %2$d quiet stretches</item>
+    </plurals>
+    <string name="lens_scrub_hint">Tap or drag across the layers to preview a point.</string>
+    <string name="lens_play_from_here">Play from here</string>
+    <string name="genome_title">Video Genome</string>
+    <string name="genome_caption">Colour is each part\'s average colour. The bars under it show motion, the line above it shows sound.</string>
+    <string name="cd_genome">Video Genome strip of colours, motion and sound across the video</string>
+
+    <!-- Scene Deck -->
+    <string name="deck_title">Scene Deck</string>
+    <plurals name="deck_summary">
+        <item quantity="one">%1$d scene, %2$d hidden</item>
+        <item quantity="other">%1$d scenes, %2$d hidden</item>
+    </plurals>
+    <string name="deck_note">Changes here never touch the file. Hidden scenes are skipped when this video plays, and you can turn that off in playback settings.</string>
+    <string name="deck_play">Play deck</string>
+    <string name="deck_reset">Reset order</string>
+    <string name="deck_scene">Scene %1$d · %2$s–%3$s</string>
+    <string name="deck_hidden">Hidden</string>
+    <string name="deck_tag_title">Tag this scene</string>
+    <string name="deck_tag_hint">For example, intro or best part</string>
+    <string name="cd_move_up">Move up</string>
+    <string name="cd_move_down">Move down</string>
+    <string name="cd_tag_scene">Tag scene</string>
+    <string name="cd_hide_scene">Hide scene</string>
+    <string name="cd_show_scene">Show scene</string>
+
+    <!-- Echo Moments and similar videos -->
+    <string name="echo_title">Echo Moments</string>
+    <string name="echo_body">Frames in other analysed videos that look like frames here. This compares picture layouts, so it is an estimate.</string>
+    <string name="echo_find">Find echoes</string>
+    <string name="echo_none">No matching frames in your other analysed videos.</string>
+    <string name="echo_row">%1$s here looks like %2$s at %3$s</string>
+    <string name="echo_similarity">%1$d%% alike</string>
+    <string name="similar_title">Similar videos</string>
+    <string name="similar_body">Compared by colour, motion, pace and sound across your analysed videos. An estimate, not a judgement of content.</string>
+    <string name="similar_find">Find similar videos</string>
+    <string name="similar_none">None of your other analysed videos are close enough.</string>
+    <string name="similar_score">%1$d%% similar</string>
+
+    <!-- Video Teleport -->
+    <string name="teleport_title">Video Teleport</string>
+    <string name="teleport_hint">Try: silent parts, loudest moment, blue scenes, \"hello\"</string>
+    <string name="teleport_example_silent">silent parts</string>
+    <string name="teleport_example_loud">loudest moments</string>
+    <string name="teleport_example_blue">blue scenes</string>
+    <string name="teleport_coverage">%1$d of %2$d videos analysed · %3$d with subtitle files</string>
+    <string name="teleport_idle_title">Jump to the moment you mean</string>
+    <string name="teleport_idle_body">Search by sound, motion, scene changes, colour or words in subtitle files. Picture and sound searches cover videos you have analysed.</string>
+    <string name="teleport_searching">Searching…</string>
+    <string name="teleport_unsupported_title">Parallax can\'t search for that yet</string>
+    <string name="teleport_unsupported_body">\"%1$s\" needs recognising things in the picture, which Parallax doesn\'t do. Try sound, motion, colour, scene changes or words in quotes.</string>
+    <string name="teleport_empty_title">Nothing matched</string>
+    <string name="teleport_empty_body">Analyse more videos, or add subtitle files to search spoken words.</string>
+    <plurals name="teleport_hits">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+    <string name="teleport_reason_silence">quiet</string>
+    <string name="teleport_reason_loud">loud</string>
+    <string name="teleport_reason_motion">lots of motion</string>
+    <string name="teleport_reason_scene">scene change</string>
+    <string name="teleport_reason_color">colour</string>
+    <string name="teleport_reason_words">subtitle line</string>
+    <string name="setting_skip_hidden_scenes">Skip hidden scenes</string>
+    <string name="setting_skip_hidden_scenes_body">Scenes you hide in a video\'s Scene Deck are skipped when playback reaches them.</string>
+    <string name="setting_analyze_background">Analyse videos in the background</string>
+    <string name="setting_analyze_background_body">Analyses a few videos at a time, only while the phone is charging and idle.</string>
 </resources>

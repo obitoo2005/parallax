@@ -25,6 +25,13 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.room.withTransaction
+import com.parallax.core.analysis.Analysis
+import com.parallax.core.analysis.AnalysisCodec
+import com.parallax.core.analysis.TimeSpan
+import com.parallax.core.queue.PlaybackDna
+import com.parallax.core.queue.ResolvedDna
+import com.parallax.player.data.db.toRule
+import com.parallax.player.data.repo.LibraryRepository
 import com.parallax.core.timeline.ReplayHeat
 import com.parallax.core.timeline.TimeRange
 import com.parallax.core.timeline.WatchRanges
@@ -61,6 +68,10 @@ data class QueueEntry(
     val videoId: Long?,
     val startMs: Long? = null,
     val subtitleUri: Uri? = null,
+    /** Set for a clip: playback moves on when this point is reached. */
+    val endMs: Long? = null,
+    /** Label shown for a clip, such as a scene's tag. */
+    val clipLabel: String? = null,
 )
 
 data class TrackOption(
@@ -115,6 +126,13 @@ data class PlaybackUiState(
     val sleepAfterCurrent: Boolean = false,
     val frameRate: Float? = null,
     val decoder: DecoderStats = DecoderStats(),
+    /** Playback DNA's orientation for this video: true portrait, false landscape, null no rule. */
+    val dnaPortraitLock: Boolean? = null,
+    /** Ids of the Playback DNA rules that apply to this video. */
+    val dnaRules: List<Long> = emptyList(),
+    /** Number of stretches this video skips (hidden scenes, or silence by a DNA rule). */
+    val skipSpanCount: Int = 0,
+    val clipEndMs: Long? = null,
 ) {
     val hasDuration: Boolean get() = durationMs != C.TIME_UNSET && durationMs > 0
     val hasNext: Boolean get() = queueIndex < queueSize - 1 || repeatMode == Player.REPEAT_MODE_ALL
@@ -134,6 +152,7 @@ class PlayerController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val holder: PlayerHolder,
     private val db: ParallaxDatabase,
+    private val library: LibraryRepository,
     settingsRepository: SettingsRepository,
     @ApplicationScope private val appScope: CoroutineScope,
 ) {
@@ -169,6 +188,11 @@ class PlayerController @Inject constructor(
     private var historyEntry: QueueEntry? = null
     private var historyDurationMs: Long? = null
 
+    // Scene Deck and Playback DNA for the current item.
+    private var skipSpans: List<TimeSpan> = emptyList()
+    private var skipCursor: Long = -1
+    private var itemJob: Job? = null
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             publish()
@@ -193,6 +217,10 @@ class PlayerController @Inject constructor(
                 val completedByAuto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
                 flushHistory(previous, if (completedByAuto) historyDurationMs ?: lastTickPos else lastTickPos, historyDurationMs)
+            }
+            // A clip later in the queue starts at its own start point.
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
+                currentEntry()?.takeIf { it.endMs != null }?.startMs?.let { player.seekTo(it) }
             }
             onItemStarted()
         }
@@ -630,6 +658,19 @@ class PlayerController @Inject constructor(
         if (s.abStartMs != null && s.abEndMs != null && pos >= s.abEndMs) {
             player.seekTo(s.abStartMs)
         }
+        // Clip end (Scene Deck, Temporal Playlists).
+        val clipEnd = currentEntry()?.endMs
+        if (clipEnd != null && pos >= clipEnd && player.isPlaying) {
+            if (player.hasNextMediaItem()) player.seekToNextMediaItem() else player.pause()
+        }
+        // Skip hidden scenes and DNA silences, only when playback runs into them, never after a seek.
+        if (player.isPlaying && skipSpans.isNotEmpty() && skipCursor >= 0) {
+            val span = skipSpans.firstOrNull { it.startMs in (skipCursor + 1)..pos || (skipCursor == 0L && pos in it) }
+            if (span != null && span.endMs > pos + 250) {
+                player.seekTo(span.endMs)
+                skipCursor = span.endMs
+            } else skipCursor = pos
+        } else if (player.isPlaying) skipCursor = pos
         // Sleep timer.
         if (s.sleepAtMs != null && now >= s.sleepAtMs) {
             player.pause()
@@ -668,12 +709,26 @@ class PlayerController @Inject constructor(
         historyEntry = entry
         historyDurationMs = null
         val index = player.currentMediaItemIndex
-        // Playback DNA: a speed remembered for this video is restored when it starts.
-        entry.videoId?.let { id ->
+        skipSpans = emptyList()
+        skipCursor = if ((entry.startMs ?: 0L) == 0L) 0 else -1
+        _state.update { it.copy(dnaPortraitLock = null, dnaRules = emptyList(), skipSpanCount = 0, clipEndMs = entry.endMs) }
+        // Playback DNA: a speed remembered for this video wins; then category rules; then the default.
+        itemJob?.cancel()
+        itemJob = entry.videoId?.let { id ->
             appScope.launch(Dispatchers.Main) {
-                val st = withContext(Dispatchers.IO) { stateDao.get(id) }
-                val speed = st?.preferredSpeed ?: settings.value.defaultSpeed
-                if (currentEntry()?.videoId == id) player.playbackParameters = PlaybackParameters(speed, 1f)
+                val s = settings.value
+                val setup = withContext(Dispatchers.IO) { itemSetup(id, s) }
+                if (currentEntry()?.videoId != id) return@launch
+                player.playbackParameters = PlaybackParameters(setup.dna.speed ?: s.defaultSpeed, 1f)
+                setup.dna.subtitlesOn?.let { on ->
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !on).build()
+                }
+                skipSpans = setup.skips
+                if (skipCursor < 0) skipCursor = player.currentPosition
+                _state.update {
+                    it.copy(dnaPortraitLock = setup.dna.portraitLock, dnaRules = setup.dna.fromRules, skipSpanCount = setup.skips.size)
+                }
             }
         }
         if (countedOpenFor != index && settings.value.historyEnabled) {
@@ -687,6 +742,33 @@ class PlayerController @Inject constructor(
                 }
             }
         }
+    }
+
+    private class ItemSetup(val dna: ResolvedDna, val skips: List<TimeSpan>)
+
+    private suspend fun itemSetup(id: Long, s: AppSettings): ItemSetup {
+        val st = stateDao.get(id)
+        val facts = library.get(id)?.facts
+        val rules = db.dnaRuleDao().all().mapNotNull { it.toRule() }
+        val dna = if (facts != null) PlaybackDna.resolve(facts, rules, st?.preferredSpeed)
+        else ResolvedDna(speed = st?.preferredSpeed)
+        val skips = ArrayList<TimeSpan>()
+        if (s.skipHiddenScenes) db.sceneEditDao().hidden(id).forEach { skips += TimeSpan(it.sceneStartMs, it.sceneEndMs) }
+        if (dna.skipSilence == true) {
+            db.analysisDao().get(id)?.data?.let { AnalysisCodec.decode(it) }?.let { a -> skips += Analysis.silences(a) }
+        }
+        return ItemSetup(dna, merge(skips))
+    }
+
+    private fun merge(spans: List<TimeSpan>): List<TimeSpan> {
+        val sorted = spans.filter { it.endMs > it.startMs }.sortedBy { it.startMs }
+        val out = ArrayList<TimeSpan>()
+        for (sp in sorted) {
+            val last = out.lastOrNull()
+            if (last != null && sp.startMs <= last.endMs) out[out.lastIndex] = TimeSpan(last.startMs, maxOf(last.endMs, sp.endMs))
+            else out += sp
+        }
+        return out
     }
 
     private fun closeSegment(endAt: Long = if (holder.isCreated) player.currentPosition else 0) {

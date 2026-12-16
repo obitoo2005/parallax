@@ -265,6 +265,8 @@ fun PlaybackSettingsScreen(onBack: () -> Unit, viewModel: SpaceViewModel = hiltV
             Toggle(stringResource(R.string.setting_background), s.backgroundPlayback, stringResource(R.string.setting_background_body)) { v -> viewModel.update { it.copy(backgroundPlayback = v) } }
             Toggle(stringResource(R.string.setting_auto_pip), s.autoPip) { v -> viewModel.update { it.copy(autoPip = v) } }
             Toggle(stringResource(R.string.setting_auto_rotate), s.autoRotate) { v -> viewModel.update { it.copy(autoRotate = v) } }
+            Toggle(stringResource(R.string.setting_skip_hidden_scenes), s.skipHiddenScenes, stringResource(R.string.setting_skip_hidden_scenes_body)) { v -> viewModel.update { it.copy(skipHiddenScenes = v) } }
+            Toggle(stringResource(R.string.setting_analyze_background), s.analyzeInBackground, stringResource(R.string.setting_analyze_background_body)) { v -> viewModel.update { it.copy(analyzeInBackground = v) } }
 
             Section(stringResource(R.string.settings_picture))
             Toggle(

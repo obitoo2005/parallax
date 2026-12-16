@@ -1,5 +1,7 @@
 package com.parallax.player.ui.discover
 
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,11 +62,16 @@ import com.parallax.player.ui.theme.LocalPalette
 fun DiscoverScreen(
     onOpenDetails: (Long) -> Unit,
     onPlay: (List<LibraryVideo>, Int) -> Unit,
+    onOpenTeleport: () -> Unit,
     viewModel: DiscoverViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        ScreenHeader(stringResource(R.string.nav_discover))
+        ScreenHeader(stringResource(R.string.nav_discover)) {
+            IconButton(onClick = onOpenTeleport) {
+                Icon(Icons.Rounded.TravelExplore, stringResource(R.string.teleport_title), tint = LocalPalette.current.textPrimary)
+            }
+        }
         when (val s = state) {
             DiscoverUiState.Loading -> LoadingState()
             DiscoverUiState.NoAccess -> NoAccessState()

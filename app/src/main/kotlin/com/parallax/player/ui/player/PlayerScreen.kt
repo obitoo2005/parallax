@@ -172,8 +172,12 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
         onDispose { view.keepScreenOn = false }
     }
     // Auto-rotate to match the video once its size is known.
-    LaunchedEffect(state.videoWidth, state.videoHeight, settings.autoRotate) {
-        if (settings.autoRotate && state.videoWidth > 0 && state.videoHeight > 0 && activity != null) {
+    LaunchedEffect(state.videoWidth, state.videoHeight, settings.autoRotate, state.dnaPortraitLock) {
+        val lock = state.dnaPortraitLock
+        if (lock != null && activity != null) {
+            activity.requestedOrientation = if (lock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else if (settings.autoRotate && state.videoWidth > 0 && state.videoHeight > 0 && activity != null) {
             activity.requestedOrientation = if (state.aspectRatio >= 1f) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         }

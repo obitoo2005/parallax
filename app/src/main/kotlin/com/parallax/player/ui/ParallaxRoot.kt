@@ -1,5 +1,9 @@
 package com.parallax.player.ui
 
+import com.parallax.player.ui.navigation.TeleportRoute
+import com.parallax.player.ui.navigation.LensRoute
+import com.parallax.player.ui.teleport.TeleportScreen
+import com.parallax.player.ui.lens.TemporalLensScreen
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -164,7 +168,11 @@ private fun AppShell(appViewModel: AppViewModel) {
                 Box(Modifier.weight(1f)) {
                     NavHost(nav, startDestination = DiscoverRoute, modifier = Modifier.fillMaxSize()) {
                         composable<DiscoverRoute> {
-                            DiscoverScreen(onOpenDetails = { nav.navigate(DetailsRoute(it)) }, onPlay = appViewModel::play)
+                            DiscoverScreen(
+                                onOpenDetails = { nav.navigate(DetailsRoute(it)) },
+                                onPlay = appViewModel::play,
+                                onOpenTeleport = { nav.navigate(TeleportRoute) { launchSingleTop = true } },
+                            )
                         }
                         composable<LibraryRoute> {
                             LibraryScreen(onOpenDetails = { nav.navigate(DetailsRoute(it)) }, onPlay = appViewModel::play)
@@ -187,6 +195,21 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 videoId = entry.toRoute<DetailsRoute>().videoId,
                                 onBack = { nav.popBackStack() },
                                 onPlay = { v -> appViewModel.play(listOf(v), 0) },
+                                onOpenLens = { nav.navigate(LensRoute(it)) },
+                            )
+                        }
+                        composable<LensRoute> { entry ->
+                            TemporalLensScreen(
+                                videoId = entry.toRoute<LensRoute>().videoId,
+                                onBack = { nav.popBackStack() },
+                                onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
+                                onOpenDetails = { nav.navigate(DetailsRoute(it)) },
+                            )
+                        }
+                        composable<TeleportRoute> {
+                            TeleportScreen(
+                                onBack = { nav.popBackStack() },
+                                onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
                             )
                         }
                         composable<PlayerRoute> { PlayerScreen(onClose = { nav.popBackStack() }) }

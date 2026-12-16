@@ -1,5 +1,8 @@
 package com.parallax.player.ui.library
 
+import com.parallax.player.ui.components.GenomeStrip
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material3.OutlinedButton
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +70,7 @@ fun DetailsScreen(
     videoId: Long,
     onBack: () -> Unit,
     onPlay: (LibraryVideo) -> Unit,
+    onOpenLens: (Long) -> Unit,
     viewModel: DetailsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(videoId) { viewModel.load(videoId) }
@@ -86,13 +90,13 @@ fun DetailsScreen(
                 primaryLabel = stringResource(R.string.action_back),
                 onPrimary = onBack,
             )
-            is DetailsUiState.Ready -> DetailsContent(s, viewModel, onPlay = { onPlay(s.video) }, onHidden = onBack)
+            is DetailsUiState.Ready -> DetailsContent(s, viewModel, onPlay = { onPlay(s.video) }, onHidden = onBack, onOpenLens = { onOpenLens(s.video.id) })
         }
     }
 }
 
 @Composable
-private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay: () -> Unit, onHidden: () -> Unit) {
+private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay: () -> Unit, onHidden: () -> Unit, onOpenLens: () -> Unit) {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     val v = s.video
@@ -137,6 +141,18 @@ private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay
                 ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.share_title)))
             }) { Icon(Icons.Rounded.Share, stringResource(R.string.cd_share), tint = p.textPrimary) }
             IconButton(onClick = { confirmHide = true }) { Icon(Icons.Rounded.VisibilityOff, stringResource(R.string.cd_hide), tint = p.textPrimary) }
+        }
+
+        // Temporal Lens and Video Genome
+        OutlinedButton(onClick = onOpenLens, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Insights, null)
+            Text(stringResource(R.string.lens_open), modifier = Modifier.padding(start = 6.dp))
+        }
+        s.genome?.let { g ->
+            Column {
+                Text(stringResource(R.string.genome_title), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
+                GenomeStrip(g, stringResource(R.string.cd_genome), Modifier.clip(RoundedCornerShape(6.dp)), accent = p.accent)
+            }
         }
 
         // Ghost Timeline
