@@ -167,10 +167,11 @@ class AppViewModel @Inject constructor(
 
     private suspend fun resumeMatching(cmd: Command.Resume) {
         val videos = library.videos.first()
+        val since = cmd.watchedSinceMs
+        val before = cmd.watchedBeforeMs
         val match = videos.filter { v ->
             val last = v.facts.lastWatchedMs ?: return@filter false
-            !v.facts.completed && (cmd.watchedSinceMs == null || last >= cmd.watchedSinceMs) &&
-                (cmd.watchedBeforeMs == null || last < cmd.watchedBeforeMs)
+            !v.facts.completed && (since == null || last >= since) && (before == null || last < before)
         }.maxByOrNull { it.facts.lastWatchedMs ?: 0 }
         if (match == null) {
             events.send(AppEvent.Message(context.getString(R.string.msg_nothing_to_resume)))
