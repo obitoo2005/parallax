@@ -23,6 +23,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class DetailsRoute(val videoId: Long)
 @Serializable data class LensRoute(val videoId: Long)
 @Serializable data object TeleportRoute
+@Serializable data object QuantumQueueRoute
+@Serializable data object DnaRoute
 
 enum class TopDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector) {
     DISCOVER(DiscoverRoute, R.string.nav_discover, Icons.Rounded.AutoAwesome),

@@ -1,5 +1,6 @@
 package com.parallax.player.ui.library
 
+import androidx.compose.material.icons.rounded.AutoAwesomeMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +70,7 @@ import com.parallax.player.ui.theme.LocalPalette
 fun LibraryScreen(
     onOpenDetails: (Long) -> Unit,
     onPlay: (List<LibraryVideo>, Int) -> Unit,
+    onOpenQueue: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,6 +82,9 @@ fun LibraryScreen(
             title = stringResource(R.string.nav_library),
             subtitle = ready?.let { pluralStringResource(R.plurals.library_count_of, it.videos.size, it.videos.size, it.total) },
             actions = {
+                IconButton(onClick = onOpenQueue) {
+                    Icon(Icons.Rounded.AutoAwesomeMotion, stringResource(R.string.qq_title))
+                }
                 if (ready != null) {
                     Box {
                         IconButton(onClick = { sortOpen = true }) {

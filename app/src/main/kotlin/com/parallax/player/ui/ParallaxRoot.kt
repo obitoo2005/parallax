@@ -1,5 +1,9 @@
 package com.parallax.player.ui
 
+import com.parallax.player.ui.dna.DnaScreen
+import com.parallax.player.ui.queue.QuantumQueueScreen
+import com.parallax.player.ui.navigation.DnaRoute
+import com.parallax.player.ui.navigation.QuantumQueueRoute
 import com.parallax.player.ui.navigation.TeleportRoute
 import com.parallax.player.ui.navigation.LensRoute
 import com.parallax.player.ui.teleport.TeleportScreen
@@ -175,7 +179,11 @@ private fun AppShell(appViewModel: AppViewModel) {
                             )
                         }
                         composable<LibraryRoute> {
-                            LibraryScreen(onOpenDetails = { nav.navigate(DetailsRoute(it)) }, onPlay = appViewModel::play)
+                            LibraryScreen(
+                                onOpenDetails = { nav.navigate(DetailsRoute(it)) },
+                                onPlay = appViewModel::play,
+                                onOpenQueue = { nav.navigate(QuantumQueueRoute) { launchSingleTop = true } },
+                            )
                         }
                         composable<MomentsRoute> { MomentsScreen(onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } }) }
                         composable<StudioRoute> { StudioScreen() }
@@ -184,6 +192,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenCapabilities = { nav.navigate(CapabilitiesRoute) },
                                 onOpenPlaybackSettings = { nav.navigate(PlaybackSettingsRoute) },
                                 onOpenHistory = { nav.navigate(HistoryRoute) },
+                                onOpenDna = { nav.navigate(DnaRoute) },
                                 onRescan = appViewModel::refreshLibrary,
                             )
                         }
@@ -206,6 +215,10 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenDetails = { nav.navigate(DetailsRoute(it)) },
                             )
                         }
+                        composable<QuantumQueueRoute> {
+                            QuantumQueueScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })
+                        }
+                        composable<DnaRoute> { DnaScreen(onBack = { nav.popBackStack() }) }
                         composable<TeleportRoute> {
                             TeleportScreen(
                                 onBack = { nav.popBackStack() },

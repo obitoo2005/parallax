@@ -73,6 +73,7 @@ fun SpaceScreen(
     onOpenCapabilities: () -> Unit,
     onOpenPlaybackSettings: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenDna: () -> Unit,
     onRescan: () -> Unit,
     viewModel: SpaceViewModel = hiltViewModel(),
 ) {
@@ -104,6 +105,7 @@ fun SpaceScreen(
 
             Section(stringResource(R.string.space_playback))
             NavRow(stringResource(R.string.space_playback_settings), stringResource(R.string.space_playback_settings_body), onOpenPlaybackSettings)
+            NavRow(stringResource(R.string.dna_title), stringResource(R.string.dna_nav_body), onOpenDna)
 
             Section(stringResource(R.string.space_library))
             NavRow(
@@ -183,7 +185,7 @@ private fun NavRow(title: String, body: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Toggle(title: String, checked: Boolean, body: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun Toggle(title: String, checked: Boolean, body: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
