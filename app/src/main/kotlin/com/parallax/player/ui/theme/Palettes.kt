@@ -19,9 +19,24 @@ data class CinemaPalette(
     val accent: Color,
     val onAccent: Color,
     val danger: Color = Color(0xFFE5484D),
+    /** Bars and floating controls are drawn as frosted glass instead of solid fills. */
+    val glass: Boolean = false,
+    /** On Android 12 and newer the accent comes from the phone's own colours (wallpaper). */
+    val dynamicAccent: Boolean = false,
 )
 
 object Palettes {
+    /**
+     * The default: true black with neutral greys and white text, frosted glass bars, and the
+     * phone's own accent colour where Android provides one (a clear blue otherwise).
+     */
+    val LiquidGlass = CinemaPalette(
+        key = "glass", name = "Liquid Glass", isLight = false,
+        background = Color(0xFF000000), surface = Color(0xFF111113), surfaceRaised = Color(0xFF1C1C1F),
+        hairline = Color(0x24FFFFFF), textPrimary = Color(0xFFF5F5F7), textSecondary = Color(0xFF98989F),
+        accent = Color(0xFF4C9BFF), onAccent = Color(0xFF00172E),
+        glass = true, dynamicAccent = true,
+    )
     val Amoled = CinemaPalette(
         key = "amoled", name = "Pure AMOLED", isLight = false,
         background = Color(0xFF000000), surface = Color(0xFF0B0B0C), surfaceRaised = Color(0xFF161618),
@@ -77,12 +92,12 @@ object Palettes {
         accent = Color(0xFF9A5B2B), onAccent = Color(0xFFFFFFFF),
     )
 
-    val all: List<CinemaPalette> = listOf(Amoled, Obsidian, MidnightBlue, Frost, CinemaRed, Monochrome, RetroFilm, Cyberpunk, WarmPaper)
+    val all: List<CinemaPalette> = listOf(LiquidGlass, Amoled, Obsidian, MidnightBlue, Frost, CinemaRed, Monochrome, RetroFilm, Cyberpunk, WarmPaper)
 
-    fun byKey(key: String): CinemaPalette = all.firstOrNull { it.key == key } ?: Amoled
+    fun byKey(key: String): CinemaPalette = all.firstOrNull { it.key == key } ?: LiquidGlass
 
     /** For the command palette: spoken names to keys. */
     val spokenNames: Map<String, String> = all.associate { it.name.lowercase() to it.key } +
-        mapOf("amoled" to "amoled", "black" to "amoled", "dark" to "amoled", "light" to "frost", "paper" to "warm_paper",
+        mapOf("glass" to "glass", "liquid glass" to "glass", "default" to "glass", "amoled" to "amoled", "black" to "amoled", "dark" to "amoled", "light" to "frost", "paper" to "warm_paper",
             "red" to "cinema_red", "blue" to "midnight", "mono" to "monochrome", "retro" to "retro_film")
 }

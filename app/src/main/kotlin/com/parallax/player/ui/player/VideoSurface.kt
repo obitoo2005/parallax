@@ -35,8 +35,11 @@ fun VideoSurface(
             )
             DisposableEffect(Unit) {
                 controller.frameGrabber = { ref.view?.takeIf { it.isAvailable }?.getBitmap() }
+                // A tiny copy scaled on the GPU: copying the full picture every second stalled playback.
+                controller.tinyFrameGrabber = { w, h -> ref.view?.takeIf { it.isAvailable }?.getBitmap(w, h) }
                 onDispose {
                     controller.frameGrabber = null
+                    controller.tinyFrameGrabber = null
                     ref.view?.let { controller.player.clearVideoTextureView(it) }
                     onTextureView(null)
                 }

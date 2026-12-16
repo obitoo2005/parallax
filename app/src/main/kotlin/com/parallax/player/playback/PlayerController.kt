@@ -201,6 +201,7 @@ class PlayerController @Inject constructor(
 
     /** Set by the video surface when it can capture frames (TextureView). */
     @Volatile var frameGrabber: (() -> Bitmap?)? = null
+    @Volatile var tinyFrameGrabber: ((Int, Int) -> Bitmap?)? = null
 
     val player: ExoPlayer get() = holder.player
 
@@ -672,6 +673,9 @@ class PlayerController @Inject constructor(
     }
 
     fun captureFrame(): Bitmap? = frameGrabber?.invoke()
+
+    /** A very small copy of the picture on screen, for colour sampling. */
+    fun captureTinyFrame(width: Int, height: Int): Bitmap? = tinyFrameGrabber?.invoke(width, height)
 
     fun clearError() = _state.update { it.copy(error = null) }
 

@@ -2,6 +2,8 @@ package com.parallax.player.ui
 
 import com.parallax.player.ui.timemachine.TimeMachineScreen
 import com.parallax.player.ui.navigation.TimeMachineRoute
+import com.parallax.player.ui.navigation.GlassNavBar
+import com.parallax.player.ui.navigation.rememberScreenMotion
 import com.parallax.player.ui.navigation.VaultRoute
 import com.parallax.player.ui.navigation.PlaylistsRoute
 import com.parallax.player.ui.navigation.PlaylistRoute
@@ -201,7 +203,14 @@ private fun AppShell(appViewModel: AppViewModel) {
             }
             Column(Modifier.weight(1f).fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
-                    NavHost(nav, startDestination = DiscoverRoute, modifier = Modifier.fillMaxSize()) {
+                    val motion = rememberScreenMotion()
+                    NavHost(
+                        nav, startDestination = DiscoverRoute, modifier = Modifier.fillMaxSize(),
+                        enterTransition = { motion.enter(initialState.destination, targetState.destination) },
+                        exitTransition = { motion.exit(initialState.destination, targetState.destination) },
+                        popEnterTransition = { motion.popEnter(initialState.destination, targetState.destination) },
+                        popExitTransition = { motion.popExit(initialState.destination, targetState.destination) },
+                    ) {
                         composable<DiscoverRoute> {
                             DiscoverScreen(
                                 onOpenDetails = { nav.navigate(DetailsRoute(it)) },
@@ -346,17 +355,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                     )
                 }
                 if (!wide && !onPlayer && currentTop != null) {
-                    NavigationBar(containerColor = palette.background, tonalElevation = 0.dp) {
-                        TopDestination.entries.forEach { top ->
-                            NavigationBarItem(
-                                selected = top == currentTop,
-                                onClick = { nav.navigateTop(top) },
-                                icon = { Icon(top.icon, contentDescription = null) },
-                                label = { Text(stringResource(top.label)) },
-                                colors = NavigationBarItemDefaults.colors(indicatorColor = palette.accent.copy(alpha = 0.16f)),
-                            )
-                        }
-                    }
+                    GlassNavBar(current = currentTop, onSelect = { nav.navigateTop(it) })
                 }
             }
         }

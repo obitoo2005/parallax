@@ -34,7 +34,7 @@ data class SubtitleStyle(
 )
 
 data class AppSettings(
-    val themeKey: String = "amoled",
+    val themeKey: String = "glass",
     val controlMode: ControlMode = ControlMode.STANDARD,
     val skipSeconds: Int = 10,
     val doubleTapSeekSeconds: Int = 10,

@@ -39,6 +39,7 @@ import com.parallax.player.R
 import com.parallax.player.playback.PlaybackUiState
 import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
+import com.parallax.player.ui.theme.glassSurface
 
 @Composable
 fun MiniPlayer(
@@ -56,9 +57,8 @@ fun MiniPlayer(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(p.surfaceRaised)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .glassSurface(p, RoundedCornerShape(20.dp))
             .drawBehind {
                 val h = 2.dp.toPx()
                 // Read here, in drawing, so the bar moves without rebuilding the row.

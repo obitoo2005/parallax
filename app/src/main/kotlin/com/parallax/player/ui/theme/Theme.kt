@@ -7,12 +7,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import android.os.Build
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val LocalPalette = staticCompositionLocalOf { Palettes.Amoled }
+val LocalPalette = staticCompositionLocalOf { Palettes.LiquidGlass }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /** Numbers in the HUD use a monospaced face so timecodes don't jitter as they change. */
@@ -33,7 +38,8 @@ private val CinemaTypography = Typography(
 )
 
 @Composable
-fun ParallaxTheme(palette: CinemaPalette, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
+fun ParallaxTheme(base: CinemaPalette, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
+    val palette = withDeviceAccent(base)
     val scheme = if (palette.isLight) {
         lightColorScheme(
             primary = palette.accent, onPrimary = palette.onAccent,
@@ -62,5 +68,16 @@ fun ParallaxTheme(palette: CinemaPalette, reduceMotion: Boolean = false, content
     }
     CompositionLocalProvider(LocalPalette provides palette, LocalReduceMotion provides reduceMotion) {
         MaterialTheme(colorScheme = scheme, typography = CinemaTypography, content = content)
+    }
+}
+
+/** Swaps in the phone's own accent colour (Android 12+) for palettes that ask for it. */
+@Composable
+private fun withDeviceAccent(palette: CinemaPalette): CinemaPalette {
+    if (!palette.dynamicAccent || Build.VERSION.SDK_INT < 31) return palette
+    val context = LocalContext.current
+    return remember(palette, context) {
+        val scheme = if (palette.isLight) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)
+        palette.copy(accent = scheme.primary, onAccent = scheme.onPrimary)
     }
 }

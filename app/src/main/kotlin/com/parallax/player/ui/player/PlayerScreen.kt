@@ -99,6 +99,8 @@ import com.parallax.player.data.settings.VideoSurfaceKind
 import com.parallax.player.ui.components.MessageState
 import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
+import com.parallax.player.ui.theme.IconSizes
+import com.parallax.player.ui.theme.glassSurface
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -228,7 +230,7 @@ fun PlayerScreen(
         ambientColor = null
         if (!settings.ambientLight || settings.surfaceKind != VideoSurfaceKind.TEXTURE) return@LaunchedEffect
         while (true) {
-            c.captureFrame()?.let { bmp -> ambientColor = Color(averageColor(bmp)); bmp.recycle() }
+            c.captureTinyFrame(32, 18)?.let { bmp -> ambientColor = Color(averageColor(bmp)); bmp.recycle() }
             delay(1_000)
         }
     }
@@ -635,12 +637,12 @@ private fun Controls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!minimal) {
-                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(32.dp)) }
-                    IconButton(onClick = { controller.seekBy(-skipSeconds * 1000L) }) { Icon(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
+                    IconButton(onClick = { controller.seekBy(-skipSeconds * 1000L) }) { Icon(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
                 }
                 IconButton(
                     onClick = controller::togglePlay,
-                    modifier = Modifier.size(72.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+                    modifier = Modifier.size(64.dp).glassSurface(com.parallax.player.ui.theme.Palettes.LiquidGlass, CircleShape),
                 ) {
                     Icon(
                         when {
@@ -650,13 +652,13 @@ private fun Controls(
                         },
                         stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
                         tint = Color.White,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(IconSizes.Hero),
                     )
                 }
                 if (!minimal) {
-                    IconButton(onClick = { controller.seekBy(skipSeconds * 1000L) }) { Icon(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    IconButton(onClick = { controller.seekBy(skipSeconds * 1000L) }) { Icon(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
                     IconButton(onClick = controller::next, enabled = state.hasNext) {
-                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(32.dp))
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(IconSizes.Transport))
                     }
                 }
             }

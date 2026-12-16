@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two offset frames: the "parallax" mark. -->
+<!-- Two offset frames: the "parallax" mark. Kept inside the 66 dp safe zone so launchers
+     that use circles, squircles or teardrops never cut it off. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,15 +8,15 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#55E8C27A"
-        android:strokeWidth="3"
-        android:pathData="M36,34h34a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6h-34a6,6 0,0 1,-6 -6v-22a6,6 0,0 1,6 -6z" />
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="2.5"
+        android:pathData="M37,37h28a5,5 0,0 1,5 5v17a5,5 0,0 1,-5 5h-28a5,5 0,0 1,-5 -5v-17a5,5 0,0 1,5 -5z" />
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFF2EEE6"
-        android:strokeWidth="3"
-        android:pathData="M42,42h34a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6h-34a6,6 0,0 1,-6 -6v-22a6,6 0,0 1,6 -6z" />
+        android:fillColor="#1FFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.5"
+        android:pathData="M43,44h28a5,5 0,0 1,5 5v17a5,5 0,0 1,-5 5h-28a5,5 0,0 1,-5 -5v-17a5,5 0,0 1,5 -5z" />
     <path
-        android:fillColor="#FFE8C27A"
-        android:pathData="M54,51l11,8l-11,8z" />
+        android:fillColor="#FF4C9BFF"
+        android:pathData="M53.5,51.5l10,6l-10,6z" />
 </vector>
