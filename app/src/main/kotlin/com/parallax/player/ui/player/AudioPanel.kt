@@ -74,6 +74,60 @@ internal fun ColumnScope.AudioPanel(state: PlaybackUiState, settings: AppSetting
             }
         }
 
+        // In-app sync and dynamics.
+        HorizontalDivider(color = p.hairline, modifier = Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.audio_sync_title), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
+        Text(
+            when {
+                settings.audioDelayMs > 0 -> stringResource(R.string.audio_delay_later, settings.audioDelayMs)
+                settings.audioDelayMs < 0 -> stringResource(R.string.audio_delay_earlier, -settings.audioDelayMs)
+                else -> stringResource(R.string.audio_delay_none)
+            },
+            style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 4.dp),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(-100, -10, 10, 100).forEach { step ->
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        vm.updateSettings { s ->
+                            val max = com.parallax.core.audio.AudioDelay.MAX_MS
+                            s.copy(audioDelayMs = (s.audioDelayMs + step).coerceIn(-max, max))
+                        }
+                    },
+                    label = { Text(stringResource(if (step > 0) R.string.audio_delay_plus else R.string.audio_delay_minus, kotlin.math.abs(step))) },
+                )
+            }
+            if (settings.audioDelayMs != 0) {
+                FilterChip(selected = false, onClick = { vm.updateSettings { it.copy(audioDelayMs = 0) } }, label = { Text(stringResource(R.string.audio_delay_reset)) })
+            }
+        }
+        Text(stringResource(R.string.audio_delay_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+
+        Text(stringResource(R.string.audio_dynamics), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                com.parallax.core.audio.DynamicsMode.OFF to R.string.audio_dynamics_off,
+                com.parallax.core.audio.DynamicsMode.LEVEL to R.string.audio_dynamics_level,
+                com.parallax.core.audio.DynamicsMode.NIGHT to R.string.audio_dynamics_night,
+            ).forEach { (mode, res) ->
+                FilterChip(selected = settings.dynamicsMode == mode, onClick = { vm.updateSettings { it.copy(dynamicsMode = mode) } }, label = { Text(stringResource(res)) })
+            }
+        }
+        Text(
+            stringResource(
+                when (settings.dynamicsMode) {
+                    com.parallax.core.audio.DynamicsMode.OFF -> R.string.audio_dynamics_off_detail
+                    com.parallax.core.audio.DynamicsMode.LEVEL -> R.string.audio_dynamics_level_detail
+                    com.parallax.core.audio.DynamicsMode.NIGHT -> R.string.audio_dynamics_night_detail
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+        )
+        ToggleRow(stringResource(R.string.audio_voice_focus), settings.voiceFocus, detail = stringResource(R.string.audio_voice_focus_detail)) { on ->
+            vm.updateSettings { it.copy(voiceFocus = on) }
+        }
+
         // Device effects.
         HorizontalDivider(color = p.hairline, modifier = Modifier.padding(vertical = 8.dp))
         Text(stringResource(R.string.audio_eq), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)

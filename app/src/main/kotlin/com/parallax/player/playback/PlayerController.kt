@@ -224,6 +224,18 @@ class PlayerController @Inject constructor(
                 .collect { holder.stereoMix.mix = it }
         }
         appScope.launch(Dispatchers.Main) {
+            settings.map { it.dynamicsMode to it.voiceFocus }.distinctUntilChanged()
+                .collect { (mode, focus) -> holder.dynamics.mode = mode; holder.dynamics.voiceFocus = focus }
+        }
+        appScope.launch(Dispatchers.Main) {
+            settings.map { it.audioDelayMs }.distinctUntilChanged().collect { ms ->
+                val changed = holder.audioDelay.delayMs != ms
+                holder.audioDelay.delayMs = ms
+                // The delay is applied when the audio is flushed, so seek in place to use it now.
+                if (changed && holder.isCreated && player.playbackState == Player.STATE_READY) player.seekTo(player.currentPosition)
+            }
+        }
+        appScope.launch(Dispatchers.Main) {
             settings.map { Triple(it.eqEnabled, it.eqLevels, it.loudnessGainMb) }.distinctUntilChanged()
                 .collect { (on, levels, gain) -> fx.apply(on, levels, gain) }
         }

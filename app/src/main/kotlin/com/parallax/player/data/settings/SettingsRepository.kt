@@ -91,6 +91,10 @@ data class AppSettings(
     val stereoBalance: Float = 0f,
     val stereoMono: Boolean = false,
     val stereoSwap: Boolean = false,
+    /** Audio delay sync in milliseconds; positive plays the sound later. */
+    val audioDelayMs: Int = 0,
+    val dynamicsMode: com.parallax.core.audio.DynamicsMode = com.parallax.core.audio.DynamicsMode.OFF,
+    val voiceFocus: Boolean = false,
 )
 
 @Singleton
@@ -142,6 +146,9 @@ class SettingsRepository @Inject constructor(
         val shadowMinimal = booleanPreferencesKey("shadow_minimal")
         val shadowDnd = stringPreferencesKey("shadow_dnd")
         val shadowHeadphones = booleanPreferencesKey("shadow_headphones_only")
+        val audioDelay = intPreferencesKey("audio_delay_ms")
+        val dynamics = stringPreferencesKey("dynamics_mode")
+        val voiceFocus = booleanPreferencesKey("voice_focus")
         val eqEnabled = booleanPreferencesKey("eq_enabled")
         val eqLevels = stringPreferencesKey("eq_levels")
         val loudness = intPreferencesKey("loudness_gain_mb")
@@ -200,6 +207,9 @@ class SettingsRepository @Inject constructor(
             p[K.shadowMinimal] = n.shadowMinimal
             p[K.shadowDnd] = n.shadowDnd.name
             p[K.shadowHeadphones] = n.shadowHeadphonesOnly
+            p[K.audioDelay] = n.audioDelayMs.coerceIn(-com.parallax.core.audio.AudioDelay.MAX_MS, com.parallax.core.audio.AudioDelay.MAX_MS)
+            p[K.dynamics] = n.dynamicsMode.name
+            p[K.voiceFocus] = n.voiceFocus
             p[K.eqEnabled] = n.eqEnabled
             p[K.eqLevels] = n.eqLevels
             p[K.loudness] = n.loudnessGainMb.coerceIn(0, 2000)
@@ -258,6 +268,9 @@ class SettingsRepository @Inject constructor(
             shadowMinimal = p[K.shadowMinimal] ?: result.shadowMinimal,
             shadowDnd = enumOr(p[K.shadowDnd], result.shadowDnd),
             shadowHeadphonesOnly = p[K.shadowHeadphones] ?: result.shadowHeadphonesOnly,
+            audioDelayMs = p[K.audioDelay] ?: result.audioDelayMs,
+            dynamicsMode = enumOr(p[K.dynamics], result.dynamicsMode),
+            voiceFocus = p[K.voiceFocus] ?: result.voiceFocus,
             eqEnabled = p[K.eqEnabled] ?: result.eqEnabled,
             eqLevels = p[K.eqLevels] ?: result.eqLevels,
             loudnessGainMb = p[K.loudness] ?: result.loudnessGainMb,

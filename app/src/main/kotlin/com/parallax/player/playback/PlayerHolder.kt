@@ -36,6 +36,12 @@ class PlayerHolder @Inject constructor(
     /** In-app stereo processing (balance, mono, swap), shared by every stream the player plays. */
     val stereoMix = StereoMixProcessor()
 
+    /** In-app volume levelling, night mode and voice focus. */
+    val dynamics = DynamicsProcessor()
+
+    /** Audio delay sync, applied after each seek. */
+    val audioDelay = AudioDelayProcessor()
+
     val isCreated: Boolean get() = instance != null
 
     val player: ExoPlayer
@@ -49,7 +55,7 @@ class PlayerHolder @Inject constructor(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(context)
-                .setAudioProcessors(arrayOf<AudioProcessor>(stereoMix))
+                .setAudioProcessors(arrayOf<AudioProcessor>(stereoMix, dynamics, audioDelay))
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .build()

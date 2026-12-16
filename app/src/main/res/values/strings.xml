@@ -999,4 +999,23 @@
     <string name="shadow_ends_in">Pauses in %1$s</string>
     <string name="shadow_no_headphones">No headphones are connected, so sound is coming from the speaker.</string>
     <string name="shadow_paused_headphones">Paused because your headphones disconnected.</string>
+
+    <!-- Audio sync and dynamics -->
+    <string name="audio_sync_title">Sync and dynamics (processed in Parallax)</string>
+    <string name="audio_delay_none">Audio delay: none</string>
+    <string name="audio_delay_later">Audio delay: sound %1$d ms later</string>
+    <string name="audio_delay_earlier">Audio delay: sound %1$d ms earlier</string>
+    <string name="audio_delay_plus">+%1$d ms</string>
+    <string name="audio_delay_minus">−%1$d ms</string>
+    <string name="audio_delay_reset">Reset</string>
+    <string name="audio_delay_note">Applies to every video until you reset it, up to 2 seconds either way. The time shown in the player can be off by the same amount.</string>
+    <string name="audio_dynamics">Dynamics</string>
+    <string name="audio_dynamics_off">Off</string>
+    <string name="audio_dynamics_level">Even out volume</string>
+    <string name="audio_dynamics_night">Night mode</string>
+    <string name="audio_dynamics_off_detail">Sound plays as it is in the file.</string>
+    <string name="audio_dynamics_level_detail">Slowly raises quiet videos and lowers loud ones toward a steady level, up to 12 dB either way. It works as the sound plays, so it isn\'t file-based loudness normalization or ReplayGain.</string>
+    <string name="audio_dynamics_night_detail">Squeezes loud moments and lifts quiet ones so you can listen at a low volume. A limiter keeps peaks below −1 dB.</string>
+    <string name="audio_voice_focus">Voice focus</string>
+    <string name="audio_voice_focus_detail">Stereo only. Keeps the centre, where dialogue usually sits, and lowers music and effects at the sides. It only lowers, never boosts.</string>
 </resources>
