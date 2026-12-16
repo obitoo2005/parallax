@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
 /** How the picture fills the screen. */
 enum class FitMode { FIT, FILL, STRETCH, RATIO_16_9, RATIO_4_3, RATIO_21_9 }
 
-enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST, SCOPE, SHADOW }
+enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST, SCOPE, SHADOW, LENS }
 
 /** What the centre HUD is showing during a gesture. */
 private sealed interface Hud {
@@ -121,6 +121,7 @@ private sealed interface Hud {
 fun PlayerScreen(
     onClose: () -> Unit,
     onOpenVideoMicroscope: (uri: String, positionMs: Long, frameRate: Float?) -> Unit = { _, _, _ -> },
+    onOpenFocusLens: (uri: String, positionMs: Long) -> Unit = { _, _ -> },
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -481,6 +482,16 @@ fun PlayerScreen(
             if (u != null && u.scheme != com.parallax.player.vault.VAULT_SCHEME) {
                 viewModel.controller.pause()
                 onOpenVideoMicroscope(u.toString(), viewModel.controller.player.currentPosition, state.frameRate)
+            }
+        }
+    } else if (panel == PlayerPanel.LENS) {
+        // Focus Lens starts on the frame showing now; the player stays paused there.
+        LaunchedEffect(Unit) {
+            val u = state.uri
+            panel = PlayerPanel.NONE
+            if (u != null && u.scheme != com.parallax.player.vault.VAULT_SCHEME) {
+                viewModel.controller.pause()
+                onOpenFocusLens(u.toString(), viewModel.controller.player.currentPosition)
             }
         }
     } else if (panel == PlayerPanel.PLAYLIST) {

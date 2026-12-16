@@ -91,7 +91,7 @@ fun PlayerPanelSheet(
                 PlayerPanel.XRAY -> XRayPanel(state)
                 PlayerPanel.PICTURE -> PicturePanel(state, viewModel)
                 PlayerPanel.SHADOW -> ShadowRoomPanel(state, settings, viewModel, onDismiss)
-                PlayerPanel.NONE, PlayerPanel.PLAYLIST, PlayerPanel.SCOPE -> Unit
+                PlayerPanel.NONE, PlayerPanel.PLAYLIST, PlayerPanel.SCOPE, PlayerPanel.LENS -> Unit
             }
         }
     }
@@ -284,6 +284,7 @@ private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings,
     OptionRow(stringResource(R.string.shadow_title), selected = vm.shadow.collectAsStateWithLifecycle().value != null, detail = stringResource(R.string.shadow_more_detail)) { onOpenPanel(PlayerPanel.SHADOW) }
     if (state.uri != null && state.uri?.scheme != com.parallax.player.vault.VAULT_SCHEME) {
         OptionRow(stringResource(R.string.scope_title), selected = false, detail = stringResource(R.string.scope_more_detail)) { onOpenPanel(PlayerPanel.SCOPE) }
+        OptionRow(stringResource(R.string.focus_title), selected = false, detail = stringResource(R.string.focus_more_detail)) { onOpenPanel(PlayerPanel.LENS) }
     }
     ToggleRow(
         stringResource(R.string.more_ambient),

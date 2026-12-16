@@ -7,6 +7,8 @@ import com.parallax.player.ui.navigation.PlaylistsRoute
 import com.parallax.player.ui.navigation.PlaylistRoute
 import com.parallax.player.ui.navigation.ParallelRoute
 import com.parallax.player.ui.navigation.VideoMicroscopeRoute
+import com.parallax.player.ui.navigation.FocusLensRoute
+import com.parallax.player.ui.lens.FocusLensScreen
 import com.parallax.player.ui.scope.VideoMicroscopeScreen
 import com.parallax.player.ui.parallel.ParallelRealityScreen
 import com.parallax.player.ui.playlists.PlaylistsScreen
@@ -268,6 +270,15 @@ private fun AppShell(appViewModel: AppViewModel) {
                             PlayerScreen(
                                 onClose = { nav.popBackStack() },
                                 onOpenVideoMicroscope = { u, ms, fr -> nav.navigate(VideoMicroscopeRoute(u, ms, fr ?: 0f)) },
+                                onOpenFocusLens = { u, ms -> nav.navigate(FocusLensRoute(u, ms)) },
+                            )
+                        }
+                        composable<FocusLensRoute> { entry ->
+                            val r = entry.toRoute<FocusLensRoute>()
+                            FocusLensScreen(
+                                uri = android.net.Uri.parse(r.uri),
+                                positionMs = r.positionMs,
+                                onBack = { nav.popBackStack() },
                             )
                         }
                         composable<VideoMicroscopeRoute> { entry ->
