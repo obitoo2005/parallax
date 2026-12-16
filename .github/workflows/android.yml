@@ -23,11 +23,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # The runner image ships the Android SDK and cmdline-tools; add only what this build needs.
-      - name: Install SDK packages
+      # The runner image ships the Android SDK. AGP downloads any missing platform or
+      # build-tools package itself; this step only shows what is already there.
+      - name: Show Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+          ls "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
