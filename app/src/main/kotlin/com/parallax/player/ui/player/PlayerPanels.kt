@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.parallax.core.format.Formatters
@@ -89,6 +90,7 @@ fun PlayerPanelSheet(
                 PlayerPanel.QUEUE -> QueuePanel(state, viewModel)
                 PlayerPanel.XRAY -> XRayPanel(state)
                 PlayerPanel.PICTURE -> PicturePanel(state, viewModel)
+                PlayerPanel.SHADOW -> ShadowRoomPanel(state, settings, viewModel, onDismiss)
                 PlayerPanel.NONE, PlayerPanel.PLAYLIST, PlayerPanel.SCOPE -> Unit
             }
         }
@@ -279,6 +281,7 @@ private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings,
         detail = stringResource(R.string.more_picture_detail),
     ) { onOpenPanel(PlayerPanel.PICTURE) }
     OptionRow(stringResource(R.string.more_xray), selected = false, detail = stringResource(R.string.more_xray_detail)) { onOpenPanel(PlayerPanel.XRAY) }
+    OptionRow(stringResource(R.string.shadow_title), selected = vm.shadow.collectAsStateWithLifecycle().value != null, detail = stringResource(R.string.shadow_more_detail)) { onOpenPanel(PlayerPanel.SHADOW) }
     if (state.uri != null && state.uri?.scheme != com.parallax.player.vault.VAULT_SCHEME) {
         OptionRow(stringResource(R.string.scope_title), selected = false, detail = stringResource(R.string.scope_more_detail)) { onOpenPanel(PlayerPanel.SCOPE) }
     }

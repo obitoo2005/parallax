@@ -968,4 +968,35 @@
     <string name="scope_source_note">This is the decoded frame Android\'s frame extractor returns for this time. HDR video arrives tone-mapped to SDR, so these levels are SDR levels.</string>
     <string name="scope_readout_main">%1$s · R %2$d G %3$d B %4$d</string>
     <string name="scope_readout_more">H %1$d° S %2$d%% V %3$d%% · Luma %4$d%% · Pixel %5$d, %6$d</string>
+
+    <!-- Shadow Room -->
+    <string name="shadow_title">Shadow Room</string>
+    <string name="shadow_more_detail">Distraction-free viewing with darkness, a session timer and optional Do Not Disturb</string>
+    <string name="shadow_body">A quiet place to watch. Controls fade further, Parallax holds back its own messages, and you can silence other apps with Do Not Disturb.</string>
+    <string name="shadow_enter">Enter the Shadow Room</string>
+    <string name="shadow_leave">Leave Shadow Room</string>
+    <string name="shadow_settings">Shadow Room settings</string>
+    <string name="shadow_darkness">Darkness %1$d%%</string>
+    <string name="shadow_dim">Lower the screen brightness too</string>
+    <string name="shadow_dim_detail">Dims the screen by the darkness level while you\'re in the room, then puts it back.</string>
+    <string name="shadow_minimal">Minimal controls</string>
+    <string name="shadow_minimal_detail">Only play, the seek bar and the session clock. Swipe gestures still work.</string>
+    <string name="shadow_dnd">Do Not Disturb</string>
+    <string name="shadow_dnd_off">Leave as is</string>
+    <string name="shadow_dnd_priority">Priority only</string>
+    <string name="shadow_dnd_alarms">Alarms only</string>
+    <string name="shadow_dnd_ready">Turns on when you enter and off when you leave. If Do Not Disturb is already on, Parallax leaves it alone.</string>
+    <string name="shadow_dnd_needs_access">Parallax needs your permission to change Do Not Disturb. Without it, other apps can still notify you.</string>
+    <string name="shadow_dnd_allow">Allow in settings</string>
+    <string name="shadow_headphones">Headphones only</string>
+    <string name="shadow_headphones_detail">Pauses if your last headphones disconnect, so sound never jumps to the speaker.</string>
+    <string name="shadow_end_after">End the session after</string>
+    <string name="shadow_end_off">No limit</string>
+    <string name="shadow_minutes">%1$d min</string>
+    <string name="shadow_end_at">Playback pauses in %1$s</string>
+    <string name="shadow_note">Calls and alarms follow your phone\'s Do Not Disturb rules. The playback notification stays, because Android needs it while a video plays.</string>
+    <string name="shadow_session_clock">In the room for %1$s</string>
+    <string name="shadow_ends_in">Pauses in %1$s</string>
+    <string name="shadow_no_headphones">No headphones are connected, so sound is coming from the speaker.</string>
+    <string name="shadow_paused_headphones">Paused because your headphones disconnected.</string>
 </resources>

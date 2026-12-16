@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
 /** How the picture fills the screen. */
 enum class FitMode { FIT, FILL, STRETCH, RATIO_16_9, RATIO_4_3, RATIO_21_9 }
 
-enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST, SCOPE }
+enum class PlayerPanel { NONE, AUDIO, SUBTITLES, SPEED, SLEEP, MORE, DIALOGUE, QUEUE, XRAY, PICTURE, PLAYLIST, SCOPE, SHADOW }
 
 /** What the centre HUD is showing during a gesture. */
 private sealed interface Hud {
@@ -129,6 +129,7 @@ fun PlayerScreen(
     val watched by viewModel.watched.collectAsStateWithLifecycle()
     val dialogue by viewModel.dialogue.collectAsStateWithLifecycle()
     val overlay by viewModel.overlay.collectAsStateWithLifecycle()
+    val shadow by viewModel.shadow.collectAsStateWithLifecycle()
     // Private Space videos never appear in screenshots, recordings or the recent-apps preview.
     com.parallax.player.ui.vault.SecureWindow(state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME)
     val bridge = LocalActivityBridge.current
@@ -192,14 +193,33 @@ fun PlayerScreen(
     // endregion
 
     // Auto-hide controls while playing.
-    LaunchedEffect(controlsVisible, state.isPlaying, interactionTick, panel) {
+    LaunchedEffect(controlsVisible, state.isPlaying, interactionTick, panel, shadow != null) {
         if (controlsVisible && state.isPlaying && panel == PlayerPanel.NONE) {
-            delay(3_500)
+            delay(if (shadow != null) 2_000 else 3_500)
             controlsVisible = false
         }
     }
     LaunchedEffect(hud) { if (hud != null && hud !is Hud.Boost) { delay(900); hud = null } }
-    LaunchedEffect(Unit) { viewModel.messageFlow.collect { snackbar.showSnackbar(it) } }
+    // Shadow Room holds back Parallax's own messages.
+    val inShadow by rememberUpdatedState(shadow != null)
+    LaunchedEffect(Unit) { viewModel.messageFlow.collect { if (!inShadow) snackbar.showSnackbar(it) } }
+
+    // Shadow Room: optionally lower the screen brightness, and put it back afterwards.
+    val dimTo = if (shadow != null && settings.shadowDimScreen) settings.shadowDarkness else null
+    DisposableEffect(activity, dimTo) {
+        val window = activity?.window
+        val before = window?.attributes?.screenBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        if (window != null && dimTo != null) {
+            val system = runCatching {
+                android.provider.Settings.System.getInt(context.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f
+            }.getOrDefault(0.5f)
+            val base = if (before >= 0f) before else system
+            window.attributes = window.attributes.apply { screenBrightness = (base * (1f - 0.75f * dimTo)).coerceIn(0.02f, 1f) }
+        }
+        onDispose {
+            if (window != null && dimTo != null) window.attributes = window.attributes.apply { screenBrightness = before }
+        }
+    }
 
     // Cinematic Atmosphere: sample the picture's average colour about once a second.
     LaunchedEffect(settings.ambientLight, settings.surfaceKind, state.hasMedia) {
@@ -222,9 +242,10 @@ fun PlayerScreen(
     }
 
     var microscopeAt by remember { mutableLongStateOf(-1L) }
-    BackHandler(enabled = panel != PlayerPanel.NONE || locked || microscopeAt >= 0) {
+    BackHandler(enabled = panel != PlayerPanel.NONE || locked || microscopeAt >= 0 || shadow != null) {
         if (microscopeAt >= 0) microscopeAt = -1
         else if (panel != PlayerPanel.NONE) panel = PlayerPanel.NONE
+        else if (shadow != null) viewModel.leaveShadowRoom()
     }
 
     if (!state.hasMedia) {
@@ -323,7 +344,7 @@ fun PlayerScreen(
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // Ambient glow behind a letterboxed picture.
-        ambientColor?.let { glow ->
+        ambientColor?.takeIf { shadow == null }?.let { glow ->
             val intensity by animateFloatAsState(settings.ambientIntensity, label = "ambient")
             Box(
                 Modifier.fillMaxSize().background(
@@ -363,6 +384,7 @@ fun PlayerScreen(
             Box(Modifier.fillMaxSize().playerGestures(enabled = true, handler = gestures))
 
             hud?.let { HudBubble(it, Modifier.align(Alignment.Center)) }
+            shadow?.let { ShadowNotice(it, onDismiss = viewModel.shadowRoom::clearNotice, modifier = Modifier.align(Alignment.TopCenter)) }
             if (state.isBuffering) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = Color.White, strokeWidth = 2.dp)
             }
@@ -375,7 +397,23 @@ fun PlayerScreen(
                     ) { Icon(Icons.Rounded.Lock, stringResource(R.string.cd_unlock), tint = Color.White) }
                 }
             } else {
-                AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                val room = shadow
+                if (room != null && settings.shadowMinimal) {
+                    AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                        ShadowControls(
+                            session = room,
+                            state = state,
+                            alpha = 1f - 0.7f * settings.shadowDarkness,
+                            onTogglePlay = { c.togglePlay(); interactionTick++ },
+                            onSeek = { c.seekTo(it); interactionTick++ },
+                            onSettings = { panel = PlayerPanel.SHADOW },
+                            onLeave = { viewModel.leaveShadowRoom(); interactionTick++ },
+                        )
+                    }
+                } else AnimatedVisibility(
+                    controlsVisible, enter = fadeIn(), exit = fadeOut(),
+                    modifier = Modifier.graphicsLayer { alpha = if (room != null) 1f - 0.7f * settings.shadowDarkness else 1f },
+                ) {
                     Controls(
                         state = state,
                         mode = settings.controlMode,

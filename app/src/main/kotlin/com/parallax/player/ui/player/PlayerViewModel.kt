@@ -77,7 +77,22 @@ class PlayerViewModel @Inject constructor(
     library: LibraryRepository,
     private val moments: MomentsRepository,
     private val pictureStore: PictureStore,
+    val shadowRoom: com.parallax.player.playback.ShadowRoom,
 ) : ViewModel() {
+
+    val shadow: StateFlow<com.parallax.player.playback.ShadowSession?> = shadowRoom.session
+
+    fun enterShadowRoom() {
+        val s = settings.value
+        shadowRoom.enter(s.shadowDnd, s.shadowHeadphonesOnly) { controller.pause() }
+    }
+
+    fun leaveShadowRoom() = shadowRoom.leave()
+
+    override fun onCleared() {
+        // Leaving the player ends the session and puts Do Not Disturb back.
+        shadowRoom.leave()
+    }
 
     val picturePresets: StateFlow<List<VisualCodec.Preset>> =
         pictureStore.presets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

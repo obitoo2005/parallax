@@ -18,6 +18,13 @@ import javax.inject.Inject
 class ParallaxApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var shadowRoom: com.parallax.player.playback.ShadowRoom
+
+    override fun onCreate() {
+        super.onCreate()
+        // If the app was closed during a Shadow Room session, put Do Not Disturb back.
+        shadowRoom.restoreIfLeftOn()
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()

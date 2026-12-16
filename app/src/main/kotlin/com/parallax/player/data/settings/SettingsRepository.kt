@@ -74,6 +74,14 @@ data class AppSettings(
     val darkRoom: Boolean = false,
     /** Shadow Room: how dark the surroundings get, 0..1. */
     val shadowDarkness: Float = 0.85f,
+    /** Shadow Room: also lower the screen brightness by the darkness level. */
+    val shadowDimScreen: Boolean = false,
+    /** Shadow Room: only play, the seek bar and the session clock. */
+    val shadowMinimal: Boolean = true,
+    /** Shadow Room: Do Not Disturb level, used only when the user granted access. */
+    val shadowDnd: com.parallax.player.playback.ShadowDnd = com.parallax.player.playback.ShadowDnd.OFF,
+    /** Shadow Room: pause when the last headphones disconnect. */
+    val shadowHeadphonesOnly: Boolean = false,
     val eqEnabled: Boolean = false,
     /** Equalizer band levels in millibels, comma-separated, or empty for flat. */
     val eqLevels: String = "",
@@ -130,6 +138,10 @@ class SettingsRepository @Inject constructor(
         val atmosphere = stringPreferencesKey("atmosphere_style")
         val darkRoom = booleanPreferencesKey("dark_room")
         val shadow = floatPreferencesKey("shadow_darkness")
+        val shadowDim = booleanPreferencesKey("shadow_dim_screen")
+        val shadowMinimal = booleanPreferencesKey("shadow_minimal")
+        val shadowDnd = stringPreferencesKey("shadow_dnd")
+        val shadowHeadphones = booleanPreferencesKey("shadow_headphones_only")
         val eqEnabled = booleanPreferencesKey("eq_enabled")
         val eqLevels = stringPreferencesKey("eq_levels")
         val loudness = intPreferencesKey("loudness_gain_mb")
@@ -184,6 +196,10 @@ class SettingsRepository @Inject constructor(
             p[K.atmosphere] = n.atmosphereStyle.name
             p[K.darkRoom] = n.darkRoom
             p[K.shadow] = n.shadowDarkness.coerceIn(0f, 1f)
+            p[K.shadowDim] = n.shadowDimScreen
+            p[K.shadowMinimal] = n.shadowMinimal
+            p[K.shadowDnd] = n.shadowDnd.name
+            p[K.shadowHeadphones] = n.shadowHeadphonesOnly
             p[K.eqEnabled] = n.eqEnabled
             p[K.eqLevels] = n.eqLevels
             p[K.loudness] = n.loudnessGainMb.coerceIn(0, 2000)
@@ -238,6 +254,10 @@ class SettingsRepository @Inject constructor(
             atmosphereStyle = enumOr(p[K.atmosphere], result.atmosphereStyle),
             darkRoom = p[K.darkRoom] ?: result.darkRoom,
             shadowDarkness = p[K.shadow] ?: result.shadowDarkness,
+            shadowDimScreen = p[K.shadowDim] ?: result.shadowDimScreen,
+            shadowMinimal = p[K.shadowMinimal] ?: result.shadowMinimal,
+            shadowDnd = enumOr(p[K.shadowDnd], result.shadowDnd),
+            shadowHeadphonesOnly = p[K.shadowHeadphones] ?: result.shadowHeadphonesOnly,
             eqEnabled = p[K.eqEnabled] ?: result.eqEnabled,
             eqLevels = p[K.eqLevels] ?: result.eqLevels,
             loudnessGainMb = p[K.loudness] ?: result.loudnessGainMb,
