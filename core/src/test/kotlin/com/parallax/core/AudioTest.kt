@@ -46,3 +46,32 @@ class AudioTest {
         assertEquals("1,2", EqLevels.encode(listOf(1, 2)))
     }
 }
+
+class SubtitleLabTest {
+    private val cues = listOf(
+        com.parallax.core.subtitle.SubtitleCue(1, 1_000, 2_000, "one"),
+        com.parallax.core.subtitle.SubtitleCue(2, 1_500, 3_000, "two"),
+        com.parallax.core.subtitle.SubtitleCue(3, 10_000, 11_000, "three"),
+    )
+
+    @Test
+    fun activeCuesFindsOverlaps() {
+        val t = com.parallax.core.subtitle.SubtitleTools
+        assertEquals(listOf("one", "two"), t.activeCues(cues, 1_700).map { it.text })
+        assertEquals(emptyList(), t.activeCues(cues, 5_000))
+        assertEquals(emptyList(), t.activeCues(cues, 2_999 + 1))
+    }
+
+    @Test
+    fun adjustAppliesSpeedThenDelayAndDropsNegative() {
+        val t = com.parallax.core.subtitle.SubtitleTools
+        val shifted = t.adjust(cues, delayMs = -2_500)
+        assertEquals(listOf("two", "three"), shifted.map { it.text })
+        assertEquals(0L, shifted[0].startMs)
+        assertEquals(7_500L, shifted[1].startMs)
+        val scaled = t.adjust(cues, delayMs = 500, factor = 2.0)
+        assertEquals(2_500L, scaled[0].startMs)
+        assertEquals(4_500L, scaled[0].endMs)
+        kotlin.test.assertSame(cues, t.adjust(cues, 0))
+    }
+}

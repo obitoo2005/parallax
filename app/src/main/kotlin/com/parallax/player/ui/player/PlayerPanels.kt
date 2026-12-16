@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -68,6 +70,8 @@ fun PlayerPanelSheet(
     dialogue: DialogueState,
     viewModel: PlayerViewModel,
     onLoadSubtitle: () -> Unit,
+    onLoadSecondary: () -> Unit,
+    onExport: () -> Unit,
     onOpenPanel: (PlayerPanel) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -77,7 +81,7 @@ fun PlayerPanelSheet(
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             when (panel) {
                 PlayerPanel.AUDIO -> AudioPanel(state, settings, viewModel)
-                PlayerPanel.SUBTITLES -> SubtitlePanel(state, settings, dialogue, viewModel, onLoadSubtitle, onOpenPanel)
+                PlayerPanel.SUBTITLES -> SubtitlePanel(state, settings, dialogue, viewModel, onLoadSubtitle, onOpenPanel, onLoadSecondary, onExport)
                 PlayerPanel.SPEED -> SpeedPanel(state, viewModel)
                 PlayerPanel.SLEEP -> SleepPanel(state, viewModel, onDismiss)
                 PlayerPanel.MORE -> MorePanel(state, settings, viewModel, onOpenPanel)
@@ -143,9 +147,12 @@ private fun ColumnScope.SubtitlePanel(
     vm: PlayerViewModel,
     onLoad: () -> Unit,
     onOpenPanel: (PlayerPanel) -> Unit,
+    onLoadSecondary: () -> Unit,
+    onExport: () -> Unit,
 ) {
     val p = LocalPalette.current
     PanelTitle(stringResource(R.string.panel_subtitles))
+    Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
     OptionRow(stringResource(R.string.subtitles_off), selected = state.textDisabled || state.textTracks.none { it.selected }) {
         vm.selectTrack(C.TRACK_TYPE_TEXT, null)
     }
@@ -174,6 +181,8 @@ private fun ColumnScope.SubtitlePanel(
     )
     ToggleRow(stringResource(R.string.subtitles_bold), style.bold) { b -> vm.updateSettings { s -> s.copy(subtitleStyle = s.subtitleStyle.copy(bold = b)) } }
     ToggleRow(stringResource(R.string.subtitles_outline), style.outline) { o -> vm.updateSettings { s -> s.copy(subtitleStyle = s.subtitleStyle.copy(outline = o)) } }
+    SubtitleLabSection(dialogue, vm, onLoadSecondary, onExport)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

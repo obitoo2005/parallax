@@ -536,6 +536,9 @@ class PlayerController @Inject constructor(
     }
 
     fun pause() { if (holder.isCreated) player.pause() }
+
+    /** The exact playback position now, between the published ticks. */
+    fun positionNow(): Long = if (holder.isCreated) player.currentPosition else _state.value.positionMs
     fun play() { if (holder.isCreated) player.play() }
 
     fun seekTo(ms: Long) {

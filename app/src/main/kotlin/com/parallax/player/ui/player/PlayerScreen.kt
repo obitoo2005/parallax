@@ -124,6 +124,7 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
     val moments by viewModel.videoMoments.collectAsStateWithLifecycle()
     val watched by viewModel.watched.collectAsStateWithLifecycle()
     val dialogue by viewModel.dialogue.collectAsStateWithLifecycle()
+    val overlay by viewModel.overlay.collectAsStateWithLifecycle()
     val bridge = LocalActivityBridge.current
     val activity = LocalActivity.current
     val context = LocalContext.current
@@ -206,6 +207,12 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
 
     val subtitleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::loadSubtitle)
+    }
+    val secondaryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::loadSecondarySubtitle)
+    }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-subrip")) { uri ->
+        uri?.let(viewModel::exportAdjusted)
     }
 
     BackHandler(enabled = panel != PlayerPanel.NONE || locked) {
@@ -342,7 +349,7 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
         }
 
         if (!bridge.inPictureInPicture) {
-            SubtitleOverlay(state.cues, settings.subtitleStyle, liftForControls = controlsVisible && !locked)
+            SubtitleOverlay(overlay, settings.subtitleStyle, liftForControls = controlsVisible && !locked)
 
             // Gesture layer sits above the picture and below the controls.
             Box(Modifier.fillMaxSize().playerGestures(enabled = true, handler = gestures))
@@ -412,11 +419,21 @@ fun PlayerScreen(onClose: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
             settings = settings,
             dialogue = dialogue,
             viewModel = viewModel,
-            onLoadSubtitle = { subtitleLauncher.launch(arrayOf("application/x-subrip", "text/vtt", "text/*", "application/octet-stream", "*/*")) },
+            onLoadSubtitle = { subtitleLauncher.launch(SUBTITLE_TYPES) },
+            onLoadSecondary = { secondaryLauncher.launch(SUBTITLE_TYPES) },
+            onExport = { exportLauncher.launch(exportName(dialogue.fileName)) },
             onOpenPanel = { panel = it },
             onDismiss = { panel = PlayerPanel.NONE },
         )
     }
+}
+
+private val SUBTITLE_TYPES = arrayOf("application/x-subrip", "text/vtt", "text/*", "application/octet-stream", "*/*")
+
+/** A new name for an adjusted copy, so the original subtitle file is never replaced. */
+private fun exportName(original: String?): String {
+    val base = original?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "subtitles"
+    return "$base.adjusted.srt"
 }
 
 private fun enterPip(activity: Activity, ratio: Float) {

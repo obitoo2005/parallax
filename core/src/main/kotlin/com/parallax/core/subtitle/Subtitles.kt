@@ -161,6 +161,32 @@ object SubtitleTools {
         return cues.map { it.copy(startMs = map(it.startMs), endMs = map(it.endMs)) }
     }
 
+    /**
+     * Speed correction then delay: every time t becomes t * [factor] + [delayMs]. A factor of
+     * 23.976 / 25 fits subtitles timed for a 25 fps release to a 23.976 fps video. Cues that end
+     * before zero are dropped.
+     */
+    fun adjust(cues: List<SubtitleCue>, delayMs: Long, factor: Double = 1.0): List<SubtitleCue> {
+        if (delayMs == 0L && factor == 1.0) return cues
+        val f = if (factor.isFinite() && factor > 0) factor else 1.0
+        return cues.mapNotNull { c ->
+            val end = (c.endMs * f).toLong() + delayMs
+            if (end <= 0) null
+            else c.copy(startMs = ((c.startMs * f).toLong() + delayMs).coerceAtLeast(0), endMs = end)
+        }.sortedBy { it.startMs }
+    }
+
+    /** Every cue on screen at [positionMs], in start order. */
+    fun activeCues(cues: List<SubtitleCue>, positionMs: Long): List<SubtitleCue> {
+        // Cues are sorted by start; anything starting after the position can stop the scan.
+        val out = ArrayList<SubtitleCue>(2)
+        for (c in cues) {
+            if (c.startMs > positionMs) break
+            if (positionMs < c.endMs) out += c
+        }
+        return out
+    }
+
     fun toSrt(cues: List<SubtitleCue>): String = buildString {
         cues.forEachIndexed { i, c ->
             append(i + 1).append('\n')
