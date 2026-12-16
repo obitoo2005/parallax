@@ -35,6 +35,7 @@ import com.parallax.player.data.repo.LibraryRepository
 import com.parallax.core.timeline.ReplayHeat
 import com.parallax.core.timeline.TimeRange
 import com.parallax.core.timeline.WatchRanges
+import com.parallax.player.data.db.CheckpointEntity
 import com.parallax.player.data.db.ParallaxDatabase
 import com.parallax.player.data.db.PlaybackSessionEntity
 import com.parallax.player.data.db.VideoStateEntity
@@ -192,6 +193,8 @@ class PlayerController @Inject constructor(
     private var skipSpans: List<TimeSpan> = emptyList()
     private var skipCursor: Long = -1
     private var itemJob: Job? = null
+    /** Speed from a restored checkpoint, applied once instead of the DNA speed. */
+    private var restoreSpeed: Float? = null
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -306,6 +309,8 @@ class PlayerController @Inject constructor(
     suspend fun play(entries: List<QueueEntry>, startIndex: Int = 0) {
         if (entries.isEmpty()) return
         attach()
+        // Playback Time Machine: keep the queue being replaced so it can be brought back.
+        if (queue.isNotEmpty() && player.mediaItemCount > 0 && settings.value.timeMachine) saveCheckpoint(manual = false)
         val s = settings.value
         val index = startIndex.coerceIn(0, entries.lastIndex)
         val first = entries[index]
@@ -429,6 +434,41 @@ class PlayerController @Inject constructor(
         player.playWhenReady = wasPlaying
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build()
+    }
+
+    /** Saves the current queue, position and settings as a checkpoint. Returns false when nothing is playing. */
+    fun saveCheckpoint(manual: Boolean, label: String? = null): Boolean {
+        if (!holder.isCreated || queue.isEmpty()) return false
+        val row = CheckpointEntity(
+            createdAtMs = System.currentTimeMillis(),
+            manual = manual,
+            label = label ?: currentEntry()?.title.orEmpty(),
+            queueJson = TimeMachine.encode(queue),
+            index = player.currentMediaItemIndex,
+            positionMs = player.currentPosition,
+            speed = player.playbackParameters.speed,
+            repeatMode = player.repeatMode,
+            shuffle = player.shuffleModeEnabled,
+        )
+        appScope.launch(Dispatchers.IO) {
+            val dao = db.checkpointDao()
+            dao.upsert(row)
+            dao.pruneAutomatic(TimeMachine.KEEP_AUTOMATIC)
+        }
+        return true
+    }
+
+    /** Restores a checkpoint exactly: queue, item, position, speed, repeat and shuffle. */
+    suspend fun restoreCheckpoint(id: Long): Boolean {
+        val row = withContext(Dispatchers.IO) { db.checkpointDao().get(id) } ?: return false
+        val entries = TimeMachine.decode(row.queueJson)?.takeIf { it.isNotEmpty() } ?: return false
+        val index = row.index.coerceIn(0, entries.lastIndex)
+        restoreSpeed = row.speed
+        play(entries.mapIndexed { i, e -> if (i == index) e.copy(startMs = row.positionMs) else e }, index)
+        player.repeatMode = row.repeatMode
+        player.shuffleModeEnabled = row.shuffle
+        publish()
+        return true
     }
 
     fun currentEntry(): QueueEntry? = queue.getOrNull(player.currentMediaItemIndex)
@@ -719,7 +759,9 @@ class PlayerController @Inject constructor(
                 val s = settings.value
                 val setup = withContext(Dispatchers.IO) { itemSetup(id, s) }
                 if (currentEntry()?.videoId != id) return@launch
-                player.playbackParameters = PlaybackParameters(setup.dna.speed ?: s.defaultSpeed, 1f)
+                val restored = restoreSpeed
+                restoreSpeed = null
+                player.playbackParameters = PlaybackParameters(restored ?: setup.dna.speed ?: s.defaultSpeed, 1f)
                 setup.dna.subtitlesOn?.let { on ->
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !on).build()

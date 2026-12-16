@@ -1,5 +1,7 @@
 package com.parallax.player.ui
 
+import com.parallax.player.ui.timemachine.TimeMachineScreen
+import com.parallax.player.ui.navigation.TimeMachineRoute
 import com.parallax.player.ui.dna.DnaScreen
 import com.parallax.player.ui.queue.QuantumQueueScreen
 import com.parallax.player.ui.navigation.DnaRoute
@@ -193,6 +195,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenPlaybackSettings = { nav.navigate(PlaybackSettingsRoute) },
                                 onOpenHistory = { nav.navigate(HistoryRoute) },
                                 onOpenDna = { nav.navigate(DnaRoute) },
+                                onOpenTimeMachine = { nav.navigate(TimeMachineRoute) },
                                 onRescan = appViewModel::refreshLibrary,
                             )
                         }
@@ -219,6 +222,9 @@ private fun AppShell(appViewModel: AppViewModel) {
                             QuantumQueueScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })
                         }
                         composable<DnaRoute> { DnaScreen(onBack = { nav.popBackStack() }) }
+                        composable<TimeMachineRoute> {
+                            TimeMachineScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })
+                        }
                         composable<TeleportRoute> {
                             TeleportScreen(
                                 onBack = { nav.popBackStack() },

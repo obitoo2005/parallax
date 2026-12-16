@@ -141,9 +141,10 @@ fun QuantumQueueScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: 
                             style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                     }
                     val excluded = pv.plan.excluded.entries.filter { it.value > 0 }
+                    val parts = excluded.map { (k, n) -> "$n ${exclusionLabel(k)}" }
                     if (excluded.isNotEmpty()) {
                         Text(
-                            stringResource(R.string.qq_left_out, excluded.joinToString(", ") { (k, n) -> "$n ${exclusionLabel(k)}" }),
+                            stringResource(R.string.qq_left_out, parts.joinToString(", ")),
                             style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
                         )
                     }

@@ -636,4 +636,26 @@
     <string name="dna_effect_portrait">portrait</string>
     <string name="dna_effect_landscape">landscape</string>
     <string name="dna_effect_none">Changes nothing yet</string>
+
+    <!-- Playback Time Machine -->
+    <string name="tm_title">Time Machine</string>
+    <string name="tm_nav_body">Go back to an earlier queue, item and position</string>
+    <string name="tm_body">Parallax saves the queue each time you start a new one. Tap a checkpoint to go back to it exactly where it was.</string>
+    <string name="tm_save">Save checkpoint now</string>
+    <string name="tm_saved">Checkpoint saved.</string>
+    <string name="tm_nothing_playing">Nothing is playing, so there is nothing to save.</string>
+    <string name="tm_restore_failed">That checkpoint couldn\'t be restored.</string>
+    <string name="tm_empty_title">No checkpoints yet</string>
+    <string name="tm_empty_body">They appear when you replace one queue with another, or when you save one.</string>
+    <plurals name="tm_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="tm_unreadable">unreadable</string>
+    <string name="tm_at">at %1$s</string>
+    <string name="tm_manual">saved by you</string>
+    <string name="tm_auto">automatic</string>
+    <string name="tm_delete">Delete checkpoint</string>
+    <string name="setting_time_machine">Time Machine checkpoints</string>
+    <string name="setting_time_machine_body">Keeps the last 30 queues you replaced so you can go back.</string>
 </resources>

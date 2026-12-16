@@ -74,6 +74,7 @@ fun SpaceScreen(
     onOpenPlaybackSettings: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDna: () -> Unit,
+    onOpenTimeMachine: () -> Unit,
     onRescan: () -> Unit,
     viewModel: SpaceViewModel = hiltViewModel(),
 ) {
@@ -106,6 +107,7 @@ fun SpaceScreen(
             Section(stringResource(R.string.space_playback))
             NavRow(stringResource(R.string.space_playback_settings), stringResource(R.string.space_playback_settings_body), onOpenPlaybackSettings)
             NavRow(stringResource(R.string.dna_title), stringResource(R.string.dna_nav_body), onOpenDna)
+            NavRow(stringResource(R.string.tm_title), stringResource(R.string.tm_nav_body), onOpenTimeMachine)
 
             Section(stringResource(R.string.space_library))
             NavRow(
@@ -267,6 +269,7 @@ fun PlaybackSettingsScreen(onBack: () -> Unit, viewModel: SpaceViewModel = hiltV
             Toggle(stringResource(R.string.setting_background), s.backgroundPlayback, stringResource(R.string.setting_background_body)) { v -> viewModel.update { it.copy(backgroundPlayback = v) } }
             Toggle(stringResource(R.string.setting_auto_pip), s.autoPip) { v -> viewModel.update { it.copy(autoPip = v) } }
             Toggle(stringResource(R.string.setting_auto_rotate), s.autoRotate) { v -> viewModel.update { it.copy(autoRotate = v) } }
+            Toggle(stringResource(R.string.setting_time_machine), s.timeMachine, stringResource(R.string.setting_time_machine_body)) { v -> viewModel.update { it.copy(timeMachine = v) } }
             Toggle(stringResource(R.string.setting_skip_hidden_scenes), s.skipHiddenScenes, stringResource(R.string.setting_skip_hidden_scenes_body)) { v -> viewModel.update { it.copy(skipHiddenScenes = v) } }
             Toggle(stringResource(R.string.setting_analyze_background), s.analyzeInBackground, stringResource(R.string.setting_analyze_background_body)) { v -> viewModel.update { it.copy(analyzeInBackground = v) } }
 
