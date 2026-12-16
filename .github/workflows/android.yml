@@ -46,6 +46,11 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      # Printed so the exported schema can be copied into the repo for Room auto-migrations.
+      - name: Print Room schemas
+        run: |
+          for f in $(find app/schemas -name '*.json' | sort); do echo "=== $f"; cat "$f"; echo; echo "=== end"; done
+
       - name: Upload Room schemas
         uses: actions/upload-artifact@v4
         with:
