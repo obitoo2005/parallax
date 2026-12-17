@@ -642,7 +642,7 @@ private fun Controls(
                 }
                 IconButton(
                     onClick = controller::togglePlay,
-                    modifier = Modifier.size(64.dp).glassSurface(com.parallax.player.ui.theme.Palettes.LiquidGlass, CircleShape),
+                    modifier = Modifier.size(64.dp).glassSurface(com.parallax.player.ui.theme.Palettes.Player, CircleShape),
                 ) {
                     Icon(
                         when {

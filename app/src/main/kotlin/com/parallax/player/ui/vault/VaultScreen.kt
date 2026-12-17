@@ -111,7 +111,12 @@ private fun BiometricSheet(vm: VaultViewModel) {
 }
 
 @Composable
-fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: VaultViewModel = hiltViewModel()) {
+fun VaultScreen(
+    onBack: () -> Unit,
+    onOpenPlayer: () -> Unit,
+    importUri: android.net.Uri? = null,
+    viewModel: VaultViewModel = hiltViewModel(),
+) {
     val p = LocalPalette.current
     val status by viewModel.status.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
@@ -124,6 +129,14 @@ fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: VaultVi
         onPauseOrDispose { }
     }
 
+    // A video sent here from its actions sheet goes in once the vault is open.
+    var importDone by androidx.compose.runtime.saveable.rememberSaveable(importUri) { mutableStateOf(importUri == null) }
+    LaunchedEffect(status is VaultStatus.Unlocked, importDone) {
+        if (!importDone && status is VaultStatus.Unlocked && importUri != null) {
+            importDone = true
+            viewModel.import(listOf(importUri))
+        }
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
@@ -133,6 +146,12 @@ fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: VaultVi
             }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (!importDone) {
+            Text(
+                stringResource(R.string.vault_import_pending), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
         message?.let {
             Text(
                 it, style = MaterialTheme.typography.bodySmall, color = p.accent,

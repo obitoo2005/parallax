@@ -70,7 +70,7 @@ class StudioEngine @Inject constructor(
         try {
             runTransformer(temp, audioOnly = false, onProgress = onProgress) { t, path -> t.start(edited, path) }
             val name = "${safe(baseName)}_trim_${stamp(startMs)}-${stamp(endMs)}.mp4"
-            return publish(temp, name, "video/mp4", MediaStore.Video.Media.getContentUri(volume()), "${Environment.DIRECTORY_MOVIES}/Parallax")
+            return publish(temp, name, "video/mp4", MediaStore.Video.Media.getContentUri(volume()), "${Environment.DIRECTORY_MOVIES}/Last Player")
         } finally {
             temp.delete()
         }
@@ -90,7 +90,7 @@ class StudioEngine @Inject constructor(
         try {
             runTransformer(temp, audioOnly = true, onProgress = onProgress) { t, path -> t.start(edited, path) }
             val name = "${safe(baseName)}_audio.m4a"
-            return publish(temp, name, "audio/mp4", MediaStore.Audio.Media.getContentUri(volume()), "${Environment.DIRECTORY_MUSIC}/Parallax")
+            return publish(temp, name, "audio/mp4", MediaStore.Audio.Media.getContentUri(volume()), "${Environment.DIRECTORY_MUSIC}/Last Player")
         } finally {
             temp.delete()
         }
@@ -133,7 +133,7 @@ class StudioEngine @Inject constructor(
         try {
             runTransformer(temp, audioOnly = false, onProgress = onProgress) { t, path -> t.start(composition, path) }
             val name = "${safe(baseName)}_playlist.mp4"
-            return publish(temp, name, "video/mp4", MediaStore.Video.Media.getContentUri(volume()), "${Environment.DIRECTORY_MOVIES}/Parallax")
+            return publish(temp, name, "video/mp4", MediaStore.Video.Media.getContentUri(volume()), "${Environment.DIRECTORY_MOVIES}/Last Player")
         } finally {
             temp.delete()
         }
@@ -181,7 +181,7 @@ class StudioEngine @Inject constructor(
                     canvas.drawText(Formatters.duration(t), x + 10f, y + cellH - 12f, stampPaint)
                 }
                 val name = "${safe(baseName)}_contact_sheet.jpg"
-                val out = insert(name, "image/jpeg", MediaStore.Images.Media.getContentUri(volume()), "${Environment.DIRECTORY_PICTURES}/Parallax") { stream ->
+                val out = insert(name, "image/jpeg", MediaStore.Images.Media.getContentUri(volume()), "${Environment.DIRECTORY_PICTURES}/Last Player") { stream ->
                     sheet.compress(Bitmap.CompressFormat.JPEG, 90, stream)
                 }
                 sheet.recycle()

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Parallax</string>
+    <string name="app_name">Last Player</string>
 
     <!-- Launcher shortcuts -->
     <string name="shortcut_resume_short">Resume</string>
@@ -41,13 +41,13 @@
     <string name="state_error_title">Something went wrong</string>
 
     <!-- Media access -->
-    <string name="access_title">Let Parallax see your videos</string>
-    <string name="access_body">Parallax reads the videos on this device to build your library. Nothing leaves your phone. You can also open a single file without giving access.</string>
+    <string name="access_title">Let Last Player see your videos</string>
+    <string name="access_body">Last Player reads the videos on this device to build your library. Nothing leaves your phone. You can also open a single file without giving access.</string>
     <string name="access_body_denied">Video access is off. You can turn it on in this app\'s settings, or open a single file instead.</string>
     <string name="access_allow">Allow access</string>
     <string name="access_open_settings">Open settings</string>
     <string name="access_open_file">Open a file</string>
-    <string name="access_partial_banner">Parallax can only see the videos you picked. Tap to choose more.</string>
+    <string name="access_partial_banner">Last Player can only see the videos you picked. Tap to choose more.</string>
 
     <!-- Content descriptions -->
     <string name="cd_audio">Audio tracks</string>
@@ -148,7 +148,7 @@
     </plurals>
     <string name="library_clear_filters">Clear filters</string>
     <string name="library_empty_title">Your library is empty</string>
-    <string name="library_empty_body">Parallax didn\'t find any videos on this device. Record or download one, then rescan.</string>
+    <string name="library_empty_body">Last Player didn\'t find any videos on this device. Record or download one, then rescan.</string>
     <string name="library_no_folder">Device root</string>
     <string name="library_no_match_title">No videos match</string>
     <string name="library_no_match_body">Try fewer filters or a different search.</string>
@@ -190,8 +190,8 @@
     <string name="details_file">File</string>
     <string name="details_history">Your history</string>
     <string name="details_missing_title">This video is gone</string>
-    <string name="details_missing_body">It may have been moved or deleted outside Parallax.</string>
-    <string name="details_probe_failed">Parallax couldn\'t read all of this file\'s details: %1$s</string>
+    <string name="details_missing_body">It may have been moved or deleted outside Last Player.</string>
+    <string name="details_probe_failed">Last Player couldn\'t read all of this file\'s details: %1$s</string>
     <string name="fact_added">Added</string>
     <string name="fact_audio">Audio</string>
     <string name="fact_bitrate">Bitrate</string>
@@ -218,9 +218,9 @@
     <string name="ghost_clear_title">Clear the Ghost Timeline?</string>
     <string name="ghost_clear_body">This forgets which parts you watched and how often. Your resume point and Moments stay.</string>
     <string name="hide_title">Hide this video?</string>
-    <string name="hide_body">It stays on your device and disappears from Parallax. You can show it again from Space.</string>
-    <string name="rename_title">Rename in Parallax</string>
-    <string name="rename_note">This changes the name only inside Parallax. The file itself keeps its name.</string>
+    <string name="hide_body">It stays on your device and disappears from Last Player. You can show it again from Space.</string>
+    <string name="rename_title">Rename in Last Player</string>
+    <string name="rename_note">This changes the name only inside Last Player. The file itself keeps its name.</string>
     <string name="rename_reset">Use file name</string>
     <string name="share_title">Share video</string>
 
@@ -287,10 +287,10 @@
     <string name="dialogue_previous">Previous</string>
     <string name="dialogue_next">Next</string>
     <string name="dialogue_no_results">No lines match</string>
-    <string name="dialogue_unreadable">Parallax couldn\'t read this subtitle file</string>
+    <string name="dialogue_unreadable">Last Player couldn\'t read this subtitle file</string>
     <string name="speed_fine">Exact speed %1$s×</string>
     <string name="speed_remember">Remember this speed for this video</string>
-    <string name="speed_remember_note">Parallax will start this video at this speed next time.</string>
+    <string name="speed_remember_note">Last Player will start this video at this speed next time.</string>
     <string name="sleep_off">Off</string>
     <string name="sleep_end_of_video">At the end of this video</string>
     <string name="sleep_minutes">In %1$d minutes</string>
@@ -308,9 +308,9 @@
     <string name="more_xray_detail">Live decoder and stream facts</string>
     <string name="vault_title">Private Space</string>
     <string name="vault_nav_body">An encrypted vault for private videos</string>
-    <string name="vault_intro">Private Space keeps videos in an encrypted vault inside PARALLAX. Only someone with your PIN or password, on this phone, can open them.</string>
+    <string name="vault_intro">Private Space keeps videos in an encrypted vault inside Last Player. Only someone with your PIN or password, on this phone, can open them.</string>
     <string name="vault_intro_encrypt">This is real encryption, not hiding. Each video is copied into the vault and encrypted with AES-256. The key is protected by your PIN or password and by Android Keystore on this device. Names, thumbnails and resume points are encrypted too.</string>
-    <string name="vault_intro_loss">If you forget your PIN or password, the videos in the vault can\'t be recovered by anyone, including us. Uninstalling PARALLAX or clearing its storage deletes the vault and its key. Keep your own copies of anything you can\'t lose.</string>
+    <string name="vault_intro_loss">If you forget your PIN or password, the videos in the vault can\'t be recovered by anyone, including us. Uninstalling Last Player or clearing its storage deletes the vault and its key. Keep your own copies of anything you can\'t lose.</string>
     <string name="vault_kind_pin">PIN</string>
     <string name="vault_kind_password">Password</string>
     <string name="vault_pin_rule">At least 6 digits. A password is stronger than a PIN.</string>
@@ -327,10 +327,10 @@
     <string name="vault_unlock">Unlock</string>
     <string name="vault_wrong_secret">That PIN or password isn\'t right.</string>
     <string name="vault_wait">Too many tries. Try again in %1$d seconds.</string>
-    <string name="vault_forgot">Forgot it? The vault can\'t be opened without it. You can delete the vault from its settings once it\'s open, or by clearing PARALLAX\'s storage.</string>
+    <string name="vault_forgot">Forgot it? The vault can\'t be opened without it. You can delete the vault from its settings once it\'s open, or by clearing Last Player\'s storage.</string>
     <string name="vault_lock_now">Lock now</string>
     <string name="vault_add">Add videos</string>
-    <string name="vault_add_note">PARALLAX makes an encrypted copy and checks it. Your originals stay where they are unless you choose to delete them.</string>
+    <string name="vault_add_note">Last Player makes an encrypted copy and checks it. Your originals stay where they are unless you choose to delete them.</string>
     <string name="vault_importing">Encrypting %1$d of %2$d</string>
     <string name="vault_import_failed">Couldn\'t add those videos. Nothing was changed.</string>
     <string name="vault_import_partial">Added %1$d. %2$d couldn\'t be added and were left as they were.</string>
@@ -409,7 +409,7 @@
     <string name="sublab_nothing_to_copy">No line on screen yet</string>
     <string name="sublab_clip_label">Subtitle line</string>
     <string name="audio_mix">Channel mix</string>
-    <string name="audio_mix_note">Processed inside PARALLAX for stereo audio. Other layouts play unchanged.</string>
+    <string name="audio_mix_note">Processed inside Last Player for stereo audio. Other layouts play unchanged.</string>
     <string name="audio_balance">Balance: %1$s</string>
     <string name="audio_balance_centre">centre</string>
     <string name="audio_balance_left">%1$d%% left</string>
@@ -517,14 +517,14 @@
     <string name="studio_no_videos_title">No videos to work with</string>
     <string name="studio_no_videos_body">Studio uses the videos in your library.</string>
     <string name="studio_no_audio">This video has no audio to extract.</string>
-    <string name="studio_no_duration">Parallax doesn\'t know this video\'s length yet, so it can\'t be trimmed.</string>
+    <string name="studio_no_duration">Last Player doesn\'t know this video\'s length yet, so it can\'t be trimmed.</string>
     <string name="studio_range">%1$s to %2$s (%3$s)</string>
     <string name="studio_grid">%1$d × %2$d grid, %3$d frames</string>
     <string name="studio_export">Save new file</string>
     <string name="studio_progress">Working, %1$d%%</string>
     <string name="studio_done">Saved %1$s to %2$s</string>
     <string name="studio_failed">That didn\'t work: %1$s</string>
-    <string name="studio_safety_note">Parallax saves a new file and never overwrites the original.</string>
+    <string name="studio_safety_note">Last Player saves a new file and never overwrites the original.</string>
 
     <!-- Space -->
     <plurals name="stat_videos">
@@ -555,15 +555,15 @@
     <string name="space_last_scan">Last scan at %1$s found %2$d videos</string>
     <string name="space_privacy">Privacy</string>
     <string name="space_view_history">Watch history</string>
-    <string name="space_view_history_body">Every session Parallax recorded</string>
+    <string name="space_view_history_body">Every session Last Player recorded</string>
     <string name="space_clear_history">Clear history</string>
     <string name="space_clear_history_body">Resume points, Ghost Timelines, replay heat and sessions</string>
-    <string name="space_privacy_note">Everything Parallax learns stays on this device. It has no account and sends nothing anywhere.</string>
+    <string name="space_privacy_note">Everything Last Player learns stays on this device. It has no account and sends nothing anywhere.</string>
     <string name="space_device">This device</string>
     <string name="space_capabilities">Device capabilities</string>
     <string name="space_capabilities_body">Decoders, HDR and display refresh rates</string>
     <string name="space_about">About</string>
-    <string name="space_version">Parallax %1$s</string>
+    <string name="space_version">Last Player %1$s</string>
     <string name="clear_history_title">Clear your watch history?</string>
     <string name="clear_history_body">Resume points, Ghost Timelines, replay heat and sessions are erased. Favorites, names and Moments stay.</string>
     <string name="setting_reduce_motion">Reduce motion</string>
@@ -623,7 +623,7 @@
     <string name="lens_analyze">Analyse video</string>
     <string name="lens_queued">Waiting to analyse (number %1$d in line)</string>
     <string name="lens_running">Analysing… %1$d%%</string>
-    <string name="lens_running_note">Analysis runs while the app is open. You can keep using Parallax.</string>
+    <string name="lens_running_note">Analysis runs while the app is open. You can keep using Last Player.</string>
     <string name="lens_failed_title">Analysis didn\'t finish</string>
     <string name="lens_failed_body">The video couldn\'t be analysed: %1$s</string>
     <string name="lens_stale">The file changed after it was analysed, so these layers may be out of date.</string>
@@ -689,8 +689,8 @@
     <string name="teleport_idle_title">Jump to the moment you mean</string>
     <string name="teleport_idle_body">Search by sound, motion, scene changes, colour or words in subtitle files. Picture and sound searches cover videos you have analysed.</string>
     <string name="teleport_searching">Searching…</string>
-    <string name="teleport_unsupported_title">Parallax can\'t search for that yet</string>
-    <string name="teleport_unsupported_body">\"%1$s\" needs recognising things in the picture, which Parallax doesn\'t do. Try sound, motion, colour, scene changes or words in quotes.</string>
+    <string name="teleport_unsupported_title">Last Player can\'t search for that yet</string>
+    <string name="teleport_unsupported_body">\"%1$s\" needs recognising things in the picture, which Last Player doesn\'t do. Try sound, motion, colour, scene changes or words in quotes.</string>
     <string name="teleport_empty_title">Nothing matched</string>
     <string name="teleport_empty_body">Analyse more videos, or add subtitle files to search spoken words.</string>
     <plurals name="teleport_hits">
@@ -805,7 +805,7 @@
     <!-- Playback Time Machine -->
     <string name="tm_title">Time Machine</string>
     <string name="tm_nav_body">Go back to an earlier queue, item and position</string>
-    <string name="tm_body">Parallax saves the queue each time you start a new one. Tap a checkpoint to go back to it exactly where it was.</string>
+    <string name="tm_body">Last Player saves the queue each time you start a new one. Tap a checkpoint to go back to it exactly where it was.</string>
     <string name="tm_save">Save checkpoint now</string>
     <string name="tm_saved">Checkpoint saved.</string>
     <string name="tm_nothing_playing">Nothing is playing, so there is nothing to save.</string>
@@ -866,7 +866,7 @@
     <string name="playlist_exported">Saved as a new video: %1$s</string>
     <string name="playlist_export_failed">Couldn\'t save the video: %1$s</string>
     <string name="playlist_export_cancelled">Stopped. Nothing was saved.</string>
-    <string name="playlist_export_note">Saving joins every part into a new MP4 in Movies/Parallax, sized to the first part with black bars where shapes differ. HDR parts are converted to standard range. Your original files aren\'t changed. Needs Android 10 or newer.</string>
+    <string name="playlist_export_note">Saving joins every part into a new MP4 in Movies/Last Player, sized to the first part with black bars where shapes differ. HDR parts are converted to standard range. Your original files aren\'t changed. Needs Android 10 or newer.</string>
     <string name="playlist_entry_missing">This video is no longer in your library</string>
     <string name="playlist_range">%1$s to %2$s · %3$s</string>
     <string name="playlist_whole">Whole video · %1$s</string>
@@ -972,7 +972,7 @@
     <!-- Shadow Room -->
     <string name="shadow_title">Shadow Room</string>
     <string name="shadow_more_detail">Distraction-free viewing with darkness, a session timer and optional Do Not Disturb</string>
-    <string name="shadow_body">A quiet place to watch. Controls fade further, Parallax holds back its own messages, and you can silence other apps with Do Not Disturb.</string>
+    <string name="shadow_body">A quiet place to watch. Controls fade further, Last Player holds back its own messages, and you can silence other apps with Do Not Disturb.</string>
     <string name="shadow_enter">Enter the Shadow Room</string>
     <string name="shadow_leave">Leave Shadow Room</string>
     <string name="shadow_settings">Shadow Room settings</string>
@@ -985,8 +985,8 @@
     <string name="shadow_dnd_off">Leave as is</string>
     <string name="shadow_dnd_priority">Priority only</string>
     <string name="shadow_dnd_alarms">Alarms only</string>
-    <string name="shadow_dnd_ready">Turns on when you enter and off when you leave. If Do Not Disturb is already on, Parallax leaves it alone.</string>
-    <string name="shadow_dnd_needs_access">Parallax needs your permission to change Do Not Disturb. Without it, other apps can still notify you.</string>
+    <string name="shadow_dnd_ready">Turns on when you enter and off when you leave. If Do Not Disturb is already on, Last Player leaves it alone.</string>
+    <string name="shadow_dnd_needs_access">Last Player needs your permission to change Do Not Disturb. Without it, other apps can still notify you.</string>
     <string name="shadow_dnd_allow">Allow in settings</string>
     <string name="shadow_headphones">Headphones only</string>
     <string name="shadow_headphones_detail">Pauses if your last headphones disconnect, so sound never jumps to the speaker.</string>
@@ -1001,7 +1001,7 @@
     <string name="shadow_paused_headphones">Paused because your headphones disconnected.</string>
 
     <!-- Audio sync and dynamics -->
-    <string name="audio_sync_title">Sync and dynamics (processed in Parallax)</string>
+    <string name="audio_sync_title">Sync and dynamics (processed in Last Player)</string>
     <string name="audio_delay_none">Audio delay: none</string>
     <string name="audio_delay_later">Audio delay: sound %1$d ms later</string>
     <string name="audio_delay_earlier">Audio delay: sound %1$d ms earlier</string>
@@ -1060,7 +1060,7 @@
     <string name="cd_focus_frame">Frame with the focus box</string>
     <string name="cd_focus_crop">Zoomed view of the box</string>
     <string name="spectrum_title">Spectrum and levels</string>
-    <string name="spectrum_note">Measured from the sound Parallax plays, after the mix, levelling and delay above. Device effects below are applied later and don\'t show here. The display can run a little ahead of what you hear.</string>
+    <string name="spectrum_note">Measured from the sound Last Player plays, after the mix, levelling and delay above. Device effects below are applied later and don\'t show here. The display can run a little ahead of what you hear.</string>
     <string name="spectrum_over_video">Show spectrum over the video</string>
     <string name="spectrum_low">30 Hz</string>
     <string name="spectrum_mid">1 kHz</string>
@@ -1134,8 +1134,25 @@
     <string name="smart_kind_favorite">Favourite</string>
     <string name="smart_kind_hdr">HDR</string>
     <string name="smart_kind_subtitles">Has built-in subtitles</string>
-    <string name="crash_title">Parallax closed unexpectedly</string>
+    <string name="crash_title">Last Player closed unexpectedly</string>
     <string name="crash_body">The details below were saved on this phone only. Copy them to pass them on, so the problem can be found and fixed.</string>
     <string name="crash_copy">Copy details</string>
-    <string name="crash_clip_label">Parallax crash details</string>
+    <string name="crash_clip_label">Last Player crash details</string>
+
+    <!-- Video actions sheet -->
+    <string name="sheet_play_next">Play next</string>
+    <string name="sheet_add_queue">Add to queue</string>
+    <string name="sheet_add_favorite">Add to favorites</string>
+    <string name="sheet_remove_favorite">Remove from favorites</string>
+    <string name="sheet_add_moment">Add to Moments</string>
+    <string name="sheet_private_space">Move to Private Space</string>
+    <string name="sheet_file_info">File info</string>
+    <string name="sheet_more">More actions</string>
+    <string name="msg_play_next">\"%1$s\" plays next</string>
+    <string name="msg_added_to_queue">Added \"%1$s\" to the queue</string>
+    <string name="msg_favorited">Added to favorites</string>
+    <string name="msg_unfavorited">Removed from favorites</string>
+    <string name="msg_moment_added">Saved a Moment from \"%1$s\"</string>
+    <string name="msg_trashed">Moved to the trash. Your phone keeps it there for a while in case you want it back.</string>
+    <string name="vault_import_pending">Unlock Private Space to move the video in. It\'s copied in encrypted first; the original is only removed if you choose to.</string>
 </resources>

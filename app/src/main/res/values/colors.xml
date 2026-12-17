@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="parallax_black">#FF000000</color>
-    <color name="parallax_accent">#FF4C9BFF</color>
-    <color name="launcher_background">#FF050505</color>
+    <color name="parallax_accent">#FF111111</color>
+    <color name="window_light">#FFF4F2EF</color>
+    <color name="launcher_background">#FFFFFFFF</color>
+    <color name="mark">#FF111111</color>
 </resources>

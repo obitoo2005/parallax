@@ -55,6 +55,7 @@ class AppViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val controller: PlayerController,
     private val requests: UiRequests,
+    private val moments: com.parallax.player.data.repo.MomentsRepository,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -218,4 +219,62 @@ class AppViewModel @Inject constructor(
     fun togglePlay() = controller.togglePlay()
     fun next() = controller.next()
     fun closePlayback() = controller.stop()
+
+    // Video actions sheet
+
+    fun playNext(video: LibraryVideo) = enqueue(video, next = true, R.string.msg_play_next)
+    fun addToQueue(video: LibraryVideo) = enqueue(video, next = false, R.string.msg_added_to_queue)
+
+    private fun enqueue(video: LibraryVideo, next: Boolean, message: Int) {
+        controller.addToQueue(com.parallax.player.playback.QueueEntry(video.uri, video.title, video.id), next)
+        viewModelScope.launch { events.send(AppEvent.Message(context.getString(message, video.title))) }
+    }
+
+    fun setFavorite(video: LibraryVideo, favorite: Boolean) {
+        viewModelScope.launch {
+            library.setFavorite(video.id, favorite)
+            events.send(AppEvent.Message(context.getString(if (favorite) R.string.msg_favorited else R.string.msg_unfavorited)))
+        }
+    }
+
+    fun rename(video: LibraryVideo, title: String?) {
+        viewModelScope.launch { library.setCustomTitle(video.id, title) }
+    }
+
+    /** Saves a Moment at the resume point (or the start), with that frame read from the file. */
+    fun addMoment(video: LibraryVideo) {
+        viewModelScope.launch {
+            val at = video.facts.positionMs.takeIf { it > 0 && !video.facts.completed } ?: 0L
+            val frame = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val r = android.media.MediaMetadataRetriever()
+                    try {
+                        r.setDataSource(context, video.uri)
+                        r.getFrameAtTime(at * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } finally { r.release() }
+                }.getOrNull()
+            }
+            moments.create(
+                com.parallax.player.data.db.MomentEntity(
+                    videoId = video.id,
+                    videoUri = video.uri.toString(),
+                    videoTitle = video.title,
+                    startMs = at,
+                    title = context.getString(R.string.moment_default_title, com.parallax.core.format.Formatters.duration(at)),
+                    color = 0xFF5E5CE6.toInt(),
+                    createdAtMs = System.currentTimeMillis(),
+                ),
+                frame,
+            )
+            events.send(AppEvent.Message(context.getString(R.string.msg_moment_added, video.title)))
+        }
+    }
+
+    /** After the system moved a file to the trash: rescan so it leaves the library. */
+    fun onTrashed() {
+        viewModelScope.launch {
+            library.scan()
+            events.send(AppEvent.Message(context.getString(R.string.msg_trashed)))
+        }
+    }
 }

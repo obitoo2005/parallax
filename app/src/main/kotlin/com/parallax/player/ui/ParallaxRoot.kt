@@ -108,13 +108,17 @@ import com.parallax.player.R
 import com.parallax.player.ui.theme.LocalPalette
 import com.parallax.player.ui.theme.ParallaxTheme
 import com.parallax.player.ui.theme.Palettes
+import com.parallax.player.ui.theme.backdropSource
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.fillMaxWidth
 
 @Composable
 fun ParallaxRoot(appViewModel: AppViewModel, bridge: ActivityBridge) {
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
     val s = settings ?: run {
-        // DataStore answers in milliseconds; keep the window black until then.
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+        // DataStore answers in milliseconds; keep the window's own colour until then.
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFF4F2EF)))
         return
     }
     ParallaxTheme(Palettes.byKey(s.themeKey), reduceMotion = s.reduceMotion) {
@@ -183,9 +187,39 @@ private fun AppShell(appViewModel: AppViewModel) {
     val currentTop = TopDestination.entries.firstOrNull { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
     val wide = LocalConfiguration.current.screenWidthDp >= 600
 
+    // Dark status bar icons on light screens; the player is always dark.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val lightBars = palette.isLight && !onPlayer
+    androidx.compose.runtime.SideEffect {
+        view.context.findActivity()?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = lightBars
+                isAppearanceLightNavigationBars = lightBars
+            }
+        }
+    }
+
+    val backdrop = remember { com.parallax.player.ui.theme.BackdropState() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var overlayHeight by remember { mutableStateOf(0.dp) }
+    var sheetVideo by remember { mutableStateOf<com.parallax.player.data.repo.LibraryVideo?>(null) }
+    val handlers = remember(appViewModel, nav) {
+        com.parallax.player.ui.components.VideoActionHandlers(
+            playNext = appViewModel::playNext,
+            addToQueue = appViewModel::addToQueue,
+            setFavorite = appViewModel::setFavorite,
+            addMoment = appViewModel::addMoment,
+            rename = appViewModel::rename,
+            moveToPrivateSpace = { v -> nav.navigate(VaultRoute(importUri = v.uri.toString())) },
+            fileInfo = { v -> nav.navigate(DetailsRoute(v.id)) },
+            onTrashed = appViewModel::onTrashed,
+        )
+    }
+
     CompositionLocalProvider(
         LocalCommandLauncher provides { paletteOpen = true },
         LocalAccessActions provides accessActions,
+        com.parallax.player.ui.components.LocalVideoActions provides { v -> sheetVideo = v },
     ) {
         Row(Modifier.fillMaxSize().background(palette.background)) {
             if (wide && !onPlayer && currentTop != null) {
@@ -194,18 +228,26 @@ private fun AppShell(appViewModel: AppViewModel) {
                         NavigationRailItem(
                             selected = top == currentTop,
                             onClick = { nav.navigateTop(top) },
-                            icon = { Icon(top.icon, contentDescription = null) },
+                            icon = { Icon(if (top == currentTop) top.selectedIcon else top.icon, contentDescription = null) },
                             label = { Text(stringResource(top.label)) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = palette.accent.copy(alpha = 0.16f)),
                         )
                     }
                 }
             }
-            Column(Modifier.weight(1f).fillMaxSize()) {
-                Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).fillMaxSize()) {
+                // Everything here is what the bars and sheets see through.
+                Box(
+                    Modifier.fillMaxSize()
+                        .backdropSource(backdrop)
+                        .then(if (sheetVideo != null && com.parallax.player.ui.theme.BlurSupported) Modifier.blur(14.dp) else Modifier),
+                ) {
                     val motion = rememberScreenMotion()
+                    CompositionLocalProvider(com.parallax.player.ui.components.LocalBottomInset provides overlayHeight) {
                     NavHost(
-                        nav, startDestination = DiscoverRoute, modifier = Modifier.fillMaxSize(),
+                        nav, startDestination = DiscoverRoute,
+                        // Main screens scroll under the floating bar; others stop above the mini player.
+                        modifier = Modifier.fillMaxSize().padding(bottom = if (currentTop == null && !onPlayer) overlayHeight else 0.dp),
                         enterTransition = { motion.enter(initialState.destination, targetState.destination) },
                         exitTransition = { motion.exit(initialState.destination, targetState.destination) },
                         popEnterTransition = { motion.popEnter(initialState.destination, targetState.destination) },
@@ -235,7 +277,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenHistory = { nav.navigate(HistoryRoute) },
                                 onOpenDna = { nav.navigate(DnaRoute) },
                                 onOpenTimeMachine = { nav.navigate(TimeMachineRoute) },
-                                onOpenVault = { nav.navigate(VaultRoute) },
+                                onOpenVault = { nav.navigate(VaultRoute()) },
                                 onOpenParallel = { nav.navigate(ParallelRoute()) },
                                 onRescan = appViewModel::refreshLibrary,
                             )
@@ -308,8 +350,12 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
                             )
                         }
-                        composable<VaultRoute> {
-                            VaultScreen(onBack = { nav.popBackStack() }, onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } })
+                        composable<VaultRoute> { entry ->
+                            VaultScreen(
+                                importUri = entry.toRoute<VaultRoute>().importUri.takeIf { it.isNotEmpty() }?.let(android.net.Uri::parse),
+                                onBack = { nav.popBackStack() },
+                                onOpenPlayer = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
+                            )
                         }
                         composable<TeleportRoute> {
                             TeleportScreen(
@@ -342,20 +388,28 @@ private fun AppShell(appViewModel: AppViewModel) {
                             )
                         }
                     }
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                    }
                 }
-                if (!onPlayer && hasMedia) {
-                    MiniPlayer(
-                        stateFlow = appViewModel.playback,
-                        progress = appViewModel.progress,
-                        onOpen = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
-                        onToggle = appViewModel::togglePlay,
-                        onNext = appViewModel::next,
-                        onClose = appViewModel::closePlayback,
-                    )
-                }
-                if (!wide && !onPlayer && currentTop != null) {
-                    GlassNavBar(current = currentTop, onSelect = { nav.navigateTop(it) })
+                CompositionLocalProvider(com.parallax.player.ui.theme.LocalBackdrop provides backdrop) {
+                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                        SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
+                        Column(Modifier.fillMaxWidth().onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }) {
+                            if (!onPlayer && hasMedia) {
+                                MiniPlayer(
+                                    stateFlow = appViewModel.playback,
+                                    progress = appViewModel.progress,
+                                    onOpen = { nav.navigate(PlayerRoute) { launchSingleTop = true } },
+                                    onToggle = appViewModel::togglePlay,
+                                    onNext = appViewModel::next,
+                                    onClose = appViewModel::closePlayback,
+                                )
+                            }
+                            if (!wide && !onPlayer && currentTop != null) {
+                                GlassNavBar(current = currentTop, onSelect = { nav.navigateTop(it) })
+                            }
+                        }
+                    }
+                    com.parallax.player.ui.components.VideoActionsSheet(sheetVideo, onDismiss = { sheetVideo = null }, handlers = handlers)
                 }
             }
         }
@@ -407,4 +461,10 @@ private fun CrashReportDialog(report: String, onCopy: () -> Unit, onDismiss: () 
         confirmButton = { androidx.compose.material3.TextButton(onClick = onCopy) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.crash_copy)) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.action_close)) } },
     )
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

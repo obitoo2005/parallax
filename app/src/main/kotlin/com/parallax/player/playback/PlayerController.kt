@@ -1099,7 +1099,7 @@ class PlayerController @Inject constructor(
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> "The file's container is damaged or not supported."
         PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "The file is no longer there. It may have been moved or deleted."
-        PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> "PARALLAX no longer has permission to read this file."
+        PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> "Last Player no longer has permission to read this file."
         else -> "Playback failed (${e.errorCodeName})."
     }
 }

@@ -37,7 +37,7 @@ object CrashLog {
         }.getOrNull() ?: "?"
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
         val text = buildString {
-            appendLine("PARALLAX $version (${BuildConfig.BUILD_TYPE})")
+            appendLine("Last Player $version (${BuildConfig.BUILD_TYPE})")
             appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Time: $time")
             appendLine("Thread: ${thread.name}")
