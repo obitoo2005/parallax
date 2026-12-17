@@ -97,7 +97,7 @@ fun DiscoverScreen(
     val launchSearch = com.parallax.player.ui.components.LocalCommandLauncher.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_logo_mark), null, tint = p.textPrimary, modifier = Modifier.size(26.dp))
+            Icon(painterResource(R.drawable.ic_last_player_mark), null, tint = p.textPrimary, modifier = Modifier.size(26.dp))
             Text(
                 stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = p.textPrimary,
                 modifier = Modifier.padding(start = 8.dp).weight(1f),
