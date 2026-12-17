@@ -2,8 +2,10 @@ package com.parallax.player.ui.player
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -11,46 +13,23 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AspectRatio
-import androidx.compose.material.icons.rounded.Audiotrack
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.ClosedCaption
-import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PictureInPictureAlt
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Replay10
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -79,12 +58,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -94,13 +71,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parallax.core.format.Formatters
 import com.parallax.player.LocalActivityBridge
 import com.parallax.player.R
-import com.parallax.player.data.settings.ControlMode
 import com.parallax.player.data.settings.VideoSurfaceKind
 import com.parallax.player.ui.components.MessageState
-import com.parallax.player.ui.theme.HudNumerals
+import com.parallax.player.ui.feedback.LocalFeedback
 import com.parallax.player.ui.theme.LocalPalette
-import com.parallax.player.ui.theme.IconSizes
-import com.parallax.player.ui.theme.glassSurface
+import com.parallax.player.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -115,6 +90,7 @@ private sealed interface Hud {
     data class Brightness(val percent: Int) : Hud
     data class Volume(val percent: Int) : Hud
     data class Zoom(val percent: Int) : Hud
+    data class Size(val fit: FitMode) : Hud
     data class Boost(val speed: Float) : Hud
     data class DoubleTap(val forward: Boolean, val seconds: Int) : Hud
 }
@@ -139,7 +115,11 @@ fun PlayerScreen(
     val activity = LocalActivity.current
     val context = LocalContext.current
     val view = LocalView.current
-    val haptics = LocalHapticFeedback.current
+    val feedback = LocalFeedback.current
+    val accessibility = LocalAccessibilityManager.current
+    val reduceMotion = LocalReduceMotion.current
+    val fadeEnter = fadeIn(tween(if (reduceMotion) 0 else 165))
+    val fadeExit = fadeOut(tween(if (reduceMotion) 0 else 130))
     val palette = LocalPalette.current
     val snackbar = remember { SnackbarHostState() }
     val c = viewModel.controller
@@ -155,6 +135,20 @@ fun PlayerScreen(
     var ambientColor by remember { mutableStateOf<Color?>(null) }
     var scrubPreviewMs by remember { mutableLongStateOf(-1L) }
     var dragFromMs by remember { mutableLongStateOf(0L) }
+    var microscopeAt by remember { mutableLongStateOf(-1L) }
+
+    fun rotatePlayer() {
+        val landscape = activity?.resources?.configuration?.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        activity?.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+
+    fun togglePlayback() {
+        // Media3 isPlaying is false while buffering even if the user requested playback.
+        if (state.playWhenReady && !state.isEnded) c.pause() else c.togglePlay()
+        feedback.toggle(!state.playWhenReady || state.isEnded)
+        interactionTick++
+    }
 
     // region Window: immersive, keep screen on, orientation, PiP bridge
     DisposableEffect(activity) {
@@ -196,14 +190,18 @@ fun PlayerScreen(
     }
     // endregion
 
-    // Auto-hide controls while playing.
-    LaunchedEffect(controlsVisible, state.isPlaying, interactionTick, panel, shadow != null) {
-        if (controlsVisible && state.isPlaying && panel == PlayerPanel.NONE) {
-            delay(if (shadow != null) 2_000 else 3_500)
+    // Never remove the seek target from under a finger or while inspecting a frame.
+    val inspecting = scrubPreviewMs >= 0 || microscopeAt >= 0
+    LaunchedEffect(controlsVisible, state.isPlaying, interactionTick, panel, shadow != null, inspecting) {
+        if (controlsVisible && state.isPlaying && panel == PlayerPanel.NONE && !inspecting) {
+            val duration = if (shadow != null) 2_000L else 3_500L
+            delay(accessibility?.calculateRecommendedTimeoutMillis(duration, true, true, true) ?: duration)
             controlsVisible = false
         }
     }
-    LaunchedEffect(hud) { if (hud != null && hud !is Hud.Boost) { delay(900); hud = null } }
+    LaunchedEffect(hud, inspecting) {
+        if (hud != null && hud !is Hud.Boost && !inspecting) { delay(900); hud = null }
+    }
     // Shadow Room holds back Parallax's own messages.
     val inShadow by rememberUpdatedState(shadow != null)
     LaunchedEffect(Unit) { viewModel.messageFlow.collect { if (!inShadow) snackbar.showSnackbar(it) } }
@@ -245,15 +243,15 @@ fun PlayerScreen(
         uri?.let(viewModel::exportAdjusted)
     }
 
-    var microscopeAt by remember { mutableLongStateOf(-1L) }
     BackHandler(enabled = panel != PlayerPanel.NONE || locked || microscopeAt >= 0 || shadow != null) {
         if (microscopeAt >= 0) microscopeAt = -1
         else if (panel != PlayerPanel.NONE) panel = PlayerPanel.NONE
+        else if (locked) { controlsVisible = true; interactionTick++ }
         else if (shadow != null) viewModel.leaveShadowRoom()
     }
 
     if (!state.hasMedia) {
-        Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(palette.surface).safeDrawingPadding()) {
             MessageState(
                 icon = Icons.Rounded.VideocamOff,
                 title = stringResource(R.string.player_nothing_title),
@@ -271,6 +269,8 @@ fun PlayerScreen(
     var volumeAccumulator by remember { mutableFloatStateOf(0f) }
     var preBoostSpeed by remember { mutableFloatStateOf(1f) }
 
+    val currentToggle by rememberUpdatedState(::togglePlayback)
+    val currentFeedback by rememberUpdatedState(feedback)
     val gestures = remember(c, activity) {
         object : PlayerGestureHandler {
             override fun onTap() {
@@ -283,21 +283,26 @@ fun PlayerScreen(
                 when (side) {
                     Side.LEFT -> { c.seekBy(-seconds * 1000L); hud = Hud.DoubleTap(false, seconds) }
                     Side.RIGHT -> { c.seekBy(seconds * 1000L); hud = Hud.DoubleTap(true, seconds) }
-                    Side.CENTER -> c.togglePlay()
+                    Side.CENTER -> { currentToggle(); return }
                 }
-                if (currentSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                currentFeedback.select()
+                interactionTick++
             }
             override fun onLongPressStart() {
                 if (locked || !currentSettings.gestureLongPressBoost || !currentState.isPlaying) return
                 preBoostSpeed = currentState.speed
                 c.setSpeed(currentSettings.longPressSpeed)
                 hud = Hud.Boost(currentSettings.longPressSpeed)
-                if (currentSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                currentFeedback.hold()
             }
             override fun onLongPressEnd() {
                 if (hud is Hud.Boost) { c.setSpeed(preBoostSpeed); hud = null }
             }
-            override fun onHorizontalDragStart() { scrubPreviewMs = c.positionNow(); dragFromMs = scrubPreviewMs }
+            override fun onHorizontalDragStart() {
+                if (locked || !currentSettings.gestureSeek || !currentState.hasDuration) return
+                dragFromMs = c.positionNow()
+                currentFeedback.tick()
+            }
             override fun onHorizontalDrag(totalFraction: Float) {
                 if (locked || !currentSettings.gestureSeek || !currentState.hasDuration) return
                 // A full-width swipe covers 90 seconds or the whole video if shorter.
@@ -308,7 +313,11 @@ fun PlayerScreen(
                 hud = Hud.Seek(target, target - dragFromMs)
             }
             override fun onHorizontalDragEnd(cancelled: Boolean) {
-                if (!cancelled && scrubPreviewMs >= 0 && hud is Hud.Seek) c.seekTo(scrubPreviewMs)
+                if (!cancelled && scrubPreviewMs >= 0 && hud is Hud.Seek) {
+                    c.seekTo(scrubPreviewMs)
+                    currentFeedback.select()
+                    interactionTick++
+                } else if (hud is Hud.Seek) hud = null
                 scrubPreviewMs = -1
             }
             override fun onVerticalDrag(side: Side, deltaFraction: Float) {
@@ -330,7 +339,10 @@ fun PlayerScreen(
                     if (steps != 0) {
                         volumeAccumulator -= steps
                         val v = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) + steps).coerceIn(0, max)
-                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
+                        if (v != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) {
+                            audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
+                            currentFeedback.tick()
+                        }
                     }
                     hud = Hud.Volume((audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max).roundToInt())
                 }
@@ -395,36 +407,35 @@ fun PlayerScreen(
             // Gesture layer sits above the picture and below the controls.
             Box(Modifier.fillMaxSize().playerGestures(enabled = true, handler = gestures))
 
-            hud?.let { HudBubble(it, Modifier.align(Alignment.Center)) }
             shadow?.let { ShadowNotice(it, onDismiss = viewModel.shadowRoom::clearNotice, modifier = Modifier.align(Alignment.TopCenter)) }
-            if (state.isBuffering) {
+            if (state.isBuffering && (!controlsVisible || locked || (shadow != null && settings.shadowMinimal))) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = Color.White, strokeWidth = 2.dp)
             }
 
             if (locked) {
-                AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterStart)) {
+                AnimatedVisibility(controlsVisible, enter = fadeEnter, exit = fadeExit, modifier = Modifier.align(Alignment.CenterStart)) {
                     IconButton(
-                        onClick = { locked = false; interactionTick++ },
+                        onClick = { locked = false; feedback.toggle(false); interactionTick++ },
                         modifier = Modifier.safeDrawingPadding().padding(16.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
                     ) { Icon(Icons.Rounded.Lock, stringResource(R.string.cd_unlock), tint = Color.White) }
                 }
             } else {
                 val room = shadow
                 if (room != null && settings.shadowMinimal) {
-                    AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                    AnimatedVisibility(controlsVisible, enter = fadeEnter, exit = fadeExit) {
                         ShadowControls(
                             session = room,
                             state = state,
                             progress = c.progress,
                             alpha = 1f - 0.7f * settings.shadowDarkness,
-                            onTogglePlay = { c.togglePlay(); interactionTick++ },
+                            onTogglePlay = ::togglePlayback,
                             onSeek = { c.seekTo(it); interactionTick++ },
                             onSettings = { panel = PlayerPanel.SHADOW },
                             onLeave = { viewModel.leaveShadowRoom(); interactionTick++ },
                         )
                     }
                 } else AnimatedVisibility(
-                    controlsVisible, enter = fadeIn(), exit = fadeOut(),
+                    controlsVisible, enter = fadeEnter, exit = fadeExit,
                     modifier = Modifier.graphicsLayer { alpha = if (room != null) 1f - 0.7f * settings.shadowDarkness else 1f },
                 ) {
                     Controls(
@@ -435,25 +446,42 @@ fun PlayerScreen(
                         momentPositions = moments.map { it.startMs },
                         scrubPreviewMs = scrubPreviewMs,
                         onBack = onClose,
-                        onPanel = { panel = it; interactionTick++ },
-                        onLock = { locked = true; interactionTick++ },
-                        onFit = { fit = FitMode.entries[(fit.ordinal + 1) % FitMode.entries.size]; zoom = 1f; pan = Offset.Zero; interactionTick++ },
-                        fit = fit,
-                        onRotate = {
-                            activity?.requestedOrientation = if (activity?.resources?.configuration?.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
-                                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        onPanel = { panel = it; feedback.select(); interactionTick++ },
+                        onLock = { locked = true; feedback.toggle(true); interactionTick++ },
+                        onFit = {
+                            fit = FitMode.entries[(fit.ordinal + 1) % FitMode.entries.size]
+                            zoom = 1f
+                            pan = Offset.Zero
+                            hud = Hud.Size(fit)
+                            feedback.select()
                             interactionTick++
                         },
-                        onPip = { activity?.let { enterPip(it, state.aspectRatio) } },
-                        onMoment = { viewModel.saveMoment(palette.accent.toArgb()); interactionTick++ },
-                        onSeekPreview = { scrubPreviewMs = it; interactionTick++ },
-                        onSeekCommit = { c.seekTo(it); scrubPreviewMs = -1 },
-                        onMicroscope = if (state.uri == null || state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME) null else { ms -> microscopeAt = ms },
+                        fit = fit,
+                        onCast = if (state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME) null else {
+                            {
+                                // Let Android choose the display. Never share a local URI or start a cast automatically.
+                                runCatching { context.startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) }
+                                    .onSuccess { feedback.select() }
+                                    .onFailure {
+                                        feedback.reject()
+                                        viewModel.showMessage(context.getString(R.string.player_cast_unavailable))
+                                    }
+                            }
+                        },
+                        onTogglePlay = ::togglePlayback,
+                        onSkip = { c.seekBy(it); feedback.select(); interactionTick++ },
+                        onSeekPreview = { scrubPreviewMs = it },
+                        onSeekCommit = { c.seekTo(it); scrubPreviewMs = -1; feedback.select(); interactionTick++ },
+                        onSeekCancel = { scrubPreviewMs = -1 },
+                        onMicroscope = if (state.uri == null || state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME) null
+                            else { ms -> feedback.hold(); microscopeAt = ms },
+                        showTransport = hud == null,
                         controller = c,
                     )
                 }
             }
 
+            hud?.let { HudBubble(it, Modifier.align(Alignment.Center)) }
             val microscopeUri = state.uri
             if (microscopeAt >= 0 && microscopeUri != null && state.hasDuration) {
                 TimeMicroscopePanel(
@@ -470,7 +498,7 @@ fun PlayerScreen(
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 80.dp))
 
             state.error?.let { message ->
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f))) {
+                Box(Modifier.fillMaxSize().background(palette.surface).safeDrawingPadding()) {
                     MessageState(
                         icon = Icons.Rounded.VideocamOff,
                         title = stringResource(R.string.player_error_title),
@@ -529,7 +557,15 @@ fun PlayerScreen(
             onLoadSubtitle = { subtitleLauncher.launch(SUBTITLE_TYPES) },
             onLoadSecondary = { secondaryLauncher.launch(SUBTITLE_TYPES) },
             onExport = { exportLauncher.launch(exportName(dialogue.fileName)) },
-            onOpenPanel = { panel = it },
+            onOpenPanel = { feedback.select(); panel = it },
+            onRotate = { panel = PlayerPanel.NONE; rotatePlayer() },
+            onPip = {
+                panel = PlayerPanel.NONE
+                if (activity == null || !enterPip(activity, state.aspectRatio)) {
+                    viewModel.showMessage(context.getString(R.string.player_pip_unavailable))
+                }
+            },
+            onMoment = { panel = PlayerPanel.NONE; viewModel.saveMoment(palette.accent.toArgb()) },
             onDismiss = { panel = PlayerPanel.NONE },
         )
     }
@@ -543,15 +579,15 @@ private fun exportName(original: String?): String {
     return "$base.adjusted.srt"
 }
 
-private fun enterPip(activity: Activity, ratio: Float) {
+private fun enterPip(activity: Activity, ratio: Float): Boolean {
     val r = ratio.coerceIn(1f / 2.39f, 2.39f)
-    runCatching {
+    return runCatching {
         activity.enterPictureInPictureMode(
             android.app.PictureInPictureParams.Builder()
                 .setAspectRatio(android.util.Rational((r * 1000).toInt(), 1000))
                 .build(),
         )
-    }
+    }.getOrDefault(false)
 }
 
 @Composable
@@ -561,6 +597,7 @@ private fun HudBubble(hud: Hud, modifier: Modifier = Modifier) {
         is Hud.Brightness -> stringResource(R.string.hud_brightness, hud.percent)
         is Hud.Volume -> stringResource(R.string.hud_volume, hud.percent)
         is Hud.Zoom -> stringResource(R.string.hud_zoom, hud.percent)
+        is Hud.Size -> stringResource(hud.fit.labelRes())
         is Hud.Boost -> stringResource(R.string.hud_boost, hud.speed.toString())
         is Hud.DoubleTap -> stringResource(if (hud.forward) R.string.hud_forward else R.string.hud_back, hud.seconds)
     }
@@ -570,212 +607,10 @@ private fun HudBubble(hud: Hud, modifier: Modifier = Modifier) {
         color = Color.White,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(Color.Black.copy(alpha = 0.6f))
             .padding(horizontal = 18.dp, vertical = 10.dp),
     )
-}
-
-@Composable
-private fun Controls(
-    state: com.parallax.player.playback.PlaybackUiState,
-    mode: ControlMode,
-    skipSeconds: Int,
-    watched: List<com.parallax.core.timeline.TimeRange>,
-    momentPositions: List<Long>,
-    scrubPreviewMs: Long,
-    onBack: () -> Unit,
-    onPanel: (PlayerPanel) -> Unit,
-    onLock: () -> Unit,
-    onFit: () -> Unit,
-    fit: FitMode,
-    onRotate: () -> Unit,
-    onPip: () -> Unit,
-    onMoment: () -> Unit,
-    onSeekPreview: (Long) -> Unit,
-    onSeekCommit: (Long) -> Unit,
-    onMicroscope: ((Long) -> Unit)?,
-    controller: com.parallax.player.playback.PlayerController,
-) {
-    val minimal = mode == ControlMode.MINIMAL
-    val cinema = mode == ControlMode.CINEMA
-    val precision = mode == ControlMode.PRECISION
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = if (cinema) 0.35f else 0.6f),
-                0.22f to Color.Transparent,
-                0.7f to Color.Transparent,
-                1f to Color.Black.copy(alpha = if (cinema) 0.45f else 0.7f),
-            ),
-        ),
-    ) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            // Top bar
-            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = Color.White) }
-                Text(
-                    state.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (!minimal) {
-                    IconButton(onClick = { onPanel(PlayerPanel.SUBTITLES) }) { Icon(Icons.Rounded.ClosedCaption, stringResource(R.string.cd_subtitles), tint = Color.White) }
-                    IconButton(onClick = { onPanel(PlayerPanel.AUDIO) }) { Icon(Icons.Rounded.Audiotrack, stringResource(R.string.cd_audio), tint = Color.White) }
-                    IconButton(onClick = { onPanel(PlayerPanel.SPEED) }) { Icon(Icons.Rounded.Speed, stringResource(R.string.cd_speed), tint = Color.White) }
-                }
-                IconButton(onClick = { onPanel(PlayerPanel.MORE) }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more), tint = Color.White) }
-            }
-            Spacer(Modifier.weight(1f))
-            // Centre transport
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!minimal) {
-                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
-                    IconButton(onClick = { controller.seekBy(-skipSeconds * 1000L) }) { Icon(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
-                }
-                IconButton(
-                    onClick = controller::togglePlay,
-                    modifier = Modifier.size(64.dp).glassSurface(com.parallax.player.ui.theme.Palettes.LiquidGlass, CircleShape),
-                ) {
-                    Icon(
-                        when {
-                            state.isEnded -> Icons.Rounded.Replay
-                            state.playWhenReady -> Icons.Rounded.Pause
-                            else -> Icons.Rounded.PlayArrow
-                        },
-                        stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
-                        tint = Color.White,
-                        modifier = Modifier.size(IconSizes.Hero),
-                    )
-                }
-                if (!minimal) {
-                    IconButton(onClick = { controller.seekBy(skipSeconds * 1000L) }) { Icon(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
-                    IconButton(onClick = controller::next, enabled = state.hasNext) {
-                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(IconSizes.Transport))
-                    }
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            // Bottom: precision tools, seek bar, actions
-            if (precision) PrecisionStrip(state, controller)
-            SeekSection(
-                controller = controller,
-                scrubPreviewMs = scrubPreviewMs,
-                precision = precision,
-                durationMs = if (state.hasDuration) state.durationMs else null,
-                watched = if (cinema) emptyList() else watched,
-                markers = if (cinema) emptyList() else momentPositions,
-                abStart = state.abStartMs,
-                abEnd = state.abEndMs,
-                onSeekPreview = onSeekPreview,
-                onSeekCommit = onSeekCommit,
-                onMicroscope = onMicroscope,
-            )
-            if (!minimal) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.cd_lock), tint = Color.White) }
-                    IconButton(onClick = onFit) { Icon(Icons.Rounded.AspectRatio, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), tint = Color.White) }
-                    IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.cd_rotate), tint = Color.White) }
-                    Spacer(Modifier.weight(1f))
-                    if (state.sleepAtMs != null || state.sleepAfterCurrent) {
-                        IconButton(onClick = { onPanel(PlayerPanel.SLEEP) }) { Icon(Icons.Rounded.Bedtime, stringResource(R.string.cd_sleep), tint = LocalPalette.current.accent) }
-                    }
-                    if (state.speed != 1f) {
-                        Text("${state.speed}×", style = HudNumerals, color = LocalPalette.current.accent, modifier = Modifier.padding(end = 8.dp))
-                    }
-                    IconButton(onClick = onMoment) { Icon(Icons.Rounded.BookmarkAdd, stringResource(R.string.cd_save_moment), tint = Color.White) }
-                    IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.cd_pip), tint = Color.White) }
-                }
-            } else {
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-    }
-}
-
-/**
- * The time labels and seek bar. They follow the position many times a second, so they read it
- * here and the rest of the controls stay still while the video plays.
- */
-@Composable
-private fun SeekSection(
-    controller: com.parallax.player.playback.PlayerController,
-    scrubPreviewMs: Long,
-    precision: Boolean,
-    durationMs: Long?,
-    watched: List<com.parallax.core.timeline.TimeRange>,
-    markers: List<Long>,
-    abStart: Long?,
-    abEnd: Long?,
-    onSeekPreview: (Long) -> Unit,
-    onSeekCommit: (Long) -> Unit,
-    onMicroscope: ((Long) -> Unit)?,
-) {
-    val progress by controller.progress.collectAsStateWithLifecycle()
-    val shownPosition = if (scrubPreviewMs >= 0) scrubPreviewMs else progress.positionMs
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (precision) Formatters.precise(shownPosition) else Formatters.duration(shownPosition),
-            style = HudNumerals, color = Color.White,
-        )
-        Spacer(Modifier.weight(1f))
-        Text(Formatters.duration(durationMs), style = HudNumerals, color = Color.White.copy(alpha = 0.75f))
-    }
-    SeekBar(
-        positionMs = shownPosition,
-        durationMs = durationMs ?: 0,
-        bufferedMs = progress.bufferedMs,
-        watched = watched,
-        markers = markers,
-        abStart = abStart,
-        abEnd = abEnd,
-        onPreview = onSeekPreview,
-        onCommit = onSeekCommit,
-        modifier = Modifier.padding(horizontal = 8.dp),
-        onLongPress = onMicroscope,
-        longPressLabel = stringResource(R.string.microscope_open),
-    )
-}
-
-@Composable
-private fun PrecisionStrip(state: com.parallax.player.playback.PlaybackUiState, controller: com.parallax.player.playback.PlayerController) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        PrecisionButton(stringResource(R.string.precision_frame_back)) { controller.stepFrame(false) }
-        PrecisionButton(stringResource(R.string.precision_frame_forward)) { controller.stepFrame(true) }
-        PrecisionButton(
-            when {
-                state.abStartMs == null -> stringResource(R.string.precision_set_a)
-                state.abEndMs == null -> stringResource(R.string.precision_set_b)
-                else -> stringResource(R.string.precision_clear_ab)
-            },
-        ) { if (state.abStartMs != null && state.abEndMs != null) controller.clearAb() else controller.setAbPoint() }
-        Spacer(Modifier.weight(1f))
-        val d = state.decoder
-        Text(
-            listOfNotNull(
-                state.frameRate?.let { Formatters.frameRate(it) },
-                stringResource(R.string.precision_dropped, d.droppedFrames),
-            ).joinToString(" · "),
-            style = HudNumerals,
-            color = Color.White.copy(alpha = 0.8f),
-        )
-    }
-}
-
-@Composable
-private fun PrecisionButton(label: String, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick = onClick) { Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge) }
 }
 
 fun FitMode.labelRes(): Int = when (this) {

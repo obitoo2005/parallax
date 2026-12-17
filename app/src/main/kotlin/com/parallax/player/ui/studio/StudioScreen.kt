@@ -24,8 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.GridOn
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.ui.text.style.TextAlign
+import com.parallax.player.ui.feedback.LocalFeedback
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -71,7 +73,7 @@ fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         val tool = state.tool
         if (tool == null) {
-            ScreenHeader(stringResource(R.string.nav_studio), subtitle = stringResource(R.string.studio_subtitle))
+            ScreenHeader(stringResource(R.string.nav_studio), subtitle = stringResource(R.string.lp_studio_intro))
             ToolList(onOpen = viewModel::openTool)
             return@Column
         }
@@ -100,20 +102,24 @@ fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
 @Composable
 private fun ToolList(onOpen: (StudioTool) -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val feedback = LocalFeedback.current
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StudioTool.entries.forEach { t ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceRaised).clickable { onOpen(t) }.padding(18.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.surfaceRaised)
+                    .clickable { feedback.select(); onOpen(t) }.padding(horizontal = 22.dp, vertical = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(t.icon(), null, tint = p.accent, modifier = Modifier.size(28.dp))
-                Column(Modifier.padding(start = 16.dp)) {
+                Icon(t.icon(), null, tint = p.textPrimary, modifier = Modifier.size(30.dp))
+                Column(Modifier.padding(start = 22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(t.titleRes()), style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
-                    Text(stringResource(t.bodyRes()), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                    Text(stringResource(t.bodyRes()), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
                 }
             }
         }
-        Text(stringResource(R.string.studio_safety_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        Text(stringResource(R.string.lp_studio_footer), style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center)
     }
 }
 
@@ -198,13 +204,13 @@ private fun StudioTool.titleRes() = when (this) {
 }
 
 private fun StudioTool.bodyRes() = when (this) {
-    StudioTool.TRIM -> R.string.tool_trim_body
+    StudioTool.TRIM -> R.string.lp_trim_info
     StudioTool.EXTRACT_AUDIO -> R.string.tool_extract_audio_body
-    StudioTool.CONTACT_SHEET -> R.string.tool_contact_sheet_body
+    StudioTool.CONTACT_SHEET -> R.string.lp_contact_info
 }
 
 private fun StudioTool.icon(): ImageVector = when (this) {
     StudioTool.TRIM -> Icons.Rounded.ContentCut
-    StudioTool.EXTRACT_AUDIO -> Icons.Rounded.MusicNote
-    StudioTool.CONTACT_SHEET -> Icons.Rounded.GridOn
+    StudioTool.EXTRACT_AUDIO -> Icons.Rounded.GraphicEq
+    StudioTool.CONTACT_SHEET -> Icons.Outlined.GridView
 }

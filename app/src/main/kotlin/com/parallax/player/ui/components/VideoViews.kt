@@ -18,7 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.HdrOn
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.parallax.player.R
+import com.parallax.player.ui.theme.LocalReduceMotion
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,10 +65,11 @@ fun VideoThumbnail(uri: Uri, frameMs: Long?, modifier: Modifier = Modifier, cont
     val ctx = LocalContext.current
     val p = LocalPalette.current
     val frame = frameMs ?: 1_000L
-    val request = remember(uri, frame, exact) {
+    val fade = !exact && !LocalReduceMotion.current
+    val request = remember(uri, frame, exact, fade) {
         ImageRequest.Builder(ctx)
             .data(com.parallax.player.data.media.VideoFrame(uri, frame, exact))
-            .crossfade(!exact)
+            .crossfade(fade)
             .build()
     }
     AsyncImage(
@@ -109,12 +117,13 @@ fun VideoCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspect)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .semantics { if (!showMeta) contentDescription = video.title }
                 .livingThumbnail(enabled = duration > 0, onClick = onClick, onLongClick = onLongClick, onScrub = { scrub = it })
                 .progressLine(
                     scrub ?: video.facts.progressFraction,
                     if (scrub != null) 0f else video.facts.watchedFraction,
-                    p.accent,
+                    Color.White,
                 ),
         ) {
             VideoThumbnail(video.uri, video.posterFrameMs(), Modifier.fillMaxSize())
@@ -133,7 +142,8 @@ fun VideoCard(
                 ),
             )
             Row(
-                Modifier.align(Alignment.BottomEnd).padding(horizontal = 6.dp, vertical = 7.dp),
+                Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                    .background(Color.Black.copy(alpha = 0.66f), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -142,8 +152,8 @@ fun VideoCard(
             }
             if (video.facts.favorite) {
                 Icon(
-                    Icons.Rounded.Star, null, tint = p.accent,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp),
+                    Icons.Rounded.Favorite, null, tint = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(10.dp)).padding(4.dp).size(15.dp),
                 )
             }
         }
@@ -169,35 +179,53 @@ fun VideoCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VideoRow(video: LibraryVideo, onClick: () -> Unit, onLongClick: () -> Unit, compact: Boolean, modifier: Modifier = Modifier) {
+fun VideoRow(
+    video: LibraryVideo,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    onMore: (() -> Unit)? = null,
+) {
     val p = LocalPalette.current
     Row(
         modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 8.dp),
+            .padding(start = 20.dp, end = if (onMore == null) 16.dp else 4.dp, top = if (compact) 6.dp else 10.dp, bottom = if (compact) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!compact) {
             Box(
-                Modifier.width(128.dp).height(72.dp).clip(RoundedCornerShape(8.dp))
-                    .progressLine(video.facts.progressFraction, video.facts.watchedFraction, p.accent),
+                Modifier.fillMaxWidth(0.37f).aspectRatio(1.58f).clip(RoundedCornerShape(13.dp))
+                    .progressLine(video.facts.progressFraction, video.facts.watchedFraction, Color.White),
             ) {
                 VideoThumbnail(video.uri, video.posterFrameMs(), Modifier.fillMaxSize())
+                Text(Formatters.duration(video.facts.durationMs), style = HudNumerals, color = Color.White,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp)
+                        .background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp))
+                if (video.facts.favorite) {
+                    Icon(Icons.Rounded.Favorite, null, tint = Color.White,
+                        modifier = Modifier.align(Alignment.TopStart).padding(5.dp)
+                            .background(Color.Black.copy(alpha = 0.56f), RoundedCornerShape(10.dp)).padding(4.dp).size(14.dp))
+                }
             }
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(video.title, style = MaterialTheme.typography.titleSmall, color = p.textPrimary, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
             val meta = listOfNotNull(
-                Formatters.duration(video.facts.durationMs),
+                if (compact) Formatters.duration(video.facts.durationMs) else null,
                 Formatters.resolutionLabel(video.facts.displayWidth, video.facts.displayHeight),
                 video.facts.sizeBytes?.let { Formatters.bytes(it) },
-                if (compact) null else video.facts.folder,
             ).joinToString(" · ")
             Text(meta, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (video.facts.favorite) Icon(Icons.Rounded.Star, null, tint = p.accent, modifier = Modifier.size(16.dp))
+        if (compact && video.facts.favorite) Icon(Icons.Rounded.Favorite, null, tint = p.accent, modifier = Modifier.size(16.dp))
+        if (onMore != null) IconButton(onClick = onMore) {
+            Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more), tint = p.textPrimary)
+        }
     }
 }
 

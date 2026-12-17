@@ -58,8 +58,8 @@ fun Modifier.playerGestures(enabled: Boolean, handler: PlayerGestureHandler): Mo
             when (phase) {
                 null -> { // Long press: temporary speed boost until release.
                     handler.onLongPressStart()
-                    waitForAllUp()
-                    handler.onLongPressEnd()
+                    // Restore playback speed even if navigation or PiP cancels this pointer scope.
+                    try { waitForAllUp() } finally { handler.onLongPressEnd() }
                 }
                 FirstPhase.Up -> {
                     val second = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) {

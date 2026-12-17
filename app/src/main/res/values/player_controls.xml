@@ -1,0 +1,7 @@
+<resources>
+    <string name="player_cast_settings">Open Android Cast settings</string>
+    <string name="player_cast_unavailable">Cast settings aren’t available on this device.</string>
+    <string name="player_pip_unavailable">Picture in picture isn’t available right now.</string>
+    <string name="player_replay_video">Replay video</string>
+    <string name="player_time_seek">Playback position</string>
+</resources>

@@ -1,5 +1,9 @@
 package com.parallax.player.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,14 +58,14 @@ fun MessageState(
     onSecondary: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 20.dp), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.widthIn(max = 420.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(40.dp))
-            Text(title, style = MaterialTheme.typography.titleLarge, color = p.textPrimary, textAlign = TextAlign.Center)
+            Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.background(p.surfaceRaised, CircleShape).padding(18.dp).size(34.dp))
+            Text(title, style = MaterialTheme.typography.headlineSmall, color = p.textPrimary, textAlign = TextAlign.Center)
             Text(body, style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, textAlign = TextAlign.Center)
             if (primaryLabel != null && onPrimary != null) {
                 Spacer(Modifier.height(4.dp))

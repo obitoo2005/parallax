@@ -3,7 +3,7 @@ package com.parallax.player.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Liquid Cinema palettes. Each one defines the few roles the design system uses; Material
+ * Last Player palettes. Each one defines the few roles the design system uses; Material
  * colour roles are derived from them so stock components blend in.
  */
 data class CinemaPalette(
@@ -21,27 +21,27 @@ data class CinemaPalette(
     val danger: Color = Color(0xFFE5484D),
     /** Bars and floating controls are drawn as frosted glass instead of solid fills. */
     val glass: Boolean = false,
-    /** On Android 12 and newer the accent comes from the phone's own colours (wallpaper). */
-    val dynamicAccent: Boolean = false,
 )
 
 object Palettes {
-    /**
-     * The default: true black with neutral greys and white text, frosted glass bars, and the
-     * phone's own accent colour where Android provides one (a clear blue otherwise).
-     */
+    val Light = CinemaPalette(
+        key = "light", name = "Light", isLight = true,
+        background = Color(0xFFFAF6F3), surface = Color(0xFFF5F0ED), surfaceRaised = Color(0xFFF0EBE8),
+        hairline = Color(0x180C0B0B), textPrimary = Color(0xFF0C0B0B), textSecondary = Color(0xFF534F4E),
+        accent = Color(0xFF0A0909), onAccent = Color.White, danger = Color(0xFFC22630),
+    )
+    // The previous default's persisted key now opens the new neutral Dark appearance.
     val LiquidGlass = CinemaPalette(
-        key = "glass", name = "Liquid Glass", isLight = false,
-        background = Color(0xFF000000), surface = Color(0xFF111113), surfaceRaised = Color(0xFF1C1C1F),
-        hairline = Color(0x24FFFFFF), textPrimary = Color(0xFFF5F5F7), textSecondary = Color(0xFF98989F),
-        accent = Color(0xFF4C9BFF), onAccent = Color(0xFF00172E),
-        glass = true, dynamicAccent = true,
+        key = "glass", name = "Dark", isLight = false,
+        background = Color(0xFF131314), surface = Color(0xFF1F1F20), surfaceRaised = Color(0xFF29292A),
+        hairline = Color(0x24FFFFFF), textPrimary = Color(0xFFFCFAF8), textSecondary = Color(0xFFBDBAB8),
+        accent = Color.White, onAccent = Color(0xFF101010), danger = Color(0xFFFF777D), glass = true,
     )
     val Amoled = CinemaPalette(
-        key = "amoled", name = "Pure AMOLED", isLight = false,
-        background = Color(0xFF000000), surface = Color(0xFF0B0B0C), surfaceRaised = Color(0xFF161618),
-        hairline = Color(0x1FFFFFFF), textPrimary = Color(0xFFF2EEE6), textSecondary = Color(0xFF8E8A84),
-        accent = Color(0xFFE8C27A), onAccent = Color(0xFF1A1408),
+        key = "amoled", name = "AMOLED", isLight = false,
+        background = Color.Black, surface = Color(0xFF0C0C0C), surfaceRaised = Color(0xFF171717),
+        hairline = Color(0x20FFFFFF), textPrimary = Color.White, textSecondary = Color(0xFFAEAEAE),
+        accent = Color.White, onAccent = Color.Black, danger = Color(0xFFFF777D),
     )
     val Obsidian = CinemaPalette(
         key = "obsidian", name = "Obsidian", isLight = false,
@@ -59,7 +59,7 @@ object Palettes {
         key = "frost", name = "Frost", isLight = true,
         background = Color(0xFFF3F5F8), surface = Color(0xFFFFFFFF), surfaceRaised = Color(0xFFE9EDF2),
         hairline = Color(0x1F0A1A2F), textPrimary = Color(0xFF0E1621), textSecondary = Color(0xFF5B6675),
-        accent = Color(0xFF2B6CB0), onAccent = Color(0xFFFFFFFF),
+        accent = Color(0xFF131A22), onAccent = Color.White, danger = Color(0xFFC22630),
     )
     val CinemaRed = CinemaPalette(
         key = "cinema_red", name = "Cinema Red", isLight = false,
@@ -92,12 +92,13 @@ object Palettes {
         accent = Color(0xFF9A5B2B), onAccent = Color(0xFFFFFFFF),
     )
 
-    val all: List<CinemaPalette> = listOf(LiquidGlass, Amoled, Obsidian, MidnightBlue, Frost, CinemaRed, Monochrome, RetroFilm, Cyberpunk, WarmPaper)
+    val appearances = listOf(Light, LiquidGlass, Amoled, Frost)
+    val all = appearances + listOf(Obsidian, MidnightBlue, CinemaRed, Monochrome, RetroFilm, Cyberpunk, WarmPaper)
 
-    fun byKey(key: String): CinemaPalette = all.firstOrNull { it.key == key } ?: LiquidGlass
+    fun byKey(key: String): CinemaPalette = all.firstOrNull { it.key == key } ?: Light
 
     /** For the command palette: spoken names to keys. */
     val spokenNames: Map<String, String> = all.associate { it.name.lowercase() to it.key } +
-        mapOf("glass" to "glass", "liquid glass" to "glass", "default" to "glass", "amoled" to "amoled", "black" to "amoled", "dark" to "amoled", "light" to "frost", "paper" to "warm_paper",
+        mapOf("glass" to "glass", "liquid glass" to "glass", "default" to "light", "amoled" to "amoled", "black" to "amoled", "dark" to "glass", "light" to "light", "paper" to "warm_paper",
             "red" to "cinema_red", "blue" to "midnight", "mono" to "monochrome", "retro" to "retro_film")
 }

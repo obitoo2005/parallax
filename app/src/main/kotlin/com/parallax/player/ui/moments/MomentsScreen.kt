@@ -21,6 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -75,14 +79,20 @@ fun MomentsScreen(onOpenPlayer: () -> Unit, viewModel: MomentsViewModel = hiltVi
                 OutlinedTextField(
                     value = s.query, onValueChange = viewModel::setQuery,
                     placeholder = { Text(stringResource(R.string.moments_search)) },
-                    singleLine = true, shape = RoundedCornerShape(14.dp),
+                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    trailingIcon = {
+                        if (s.query.isNotEmpty()) IconButton(onClick = { viewModel.setQuery("") }) {
+                            Icon(Icons.Rounded.Clear, stringResource(R.string.cd_clear))
+                        }
+                    },
+                    singleLine = true, shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 if (s.moments.isEmpty()) {
                     MessageState(Icons.Rounded.SearchOff, stringResource(R.string.moments_no_match_title), stringResource(R.string.moments_no_match_body))
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(180.dp),
+                        columns = GridCells.Adaptive(148.dp),
                         contentPadding = PaddingValues(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -103,7 +113,7 @@ fun MomentsScreen(onOpenPlayer: () -> Unit, viewModel: MomentsViewModel = hiltVi
 private fun MomentCard(m: MomentEntity, onClick: () -> Unit, onLongClick: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.36f).clip(RoundedCornerShape(16.dp))) {
             val shot = m.screenshotPath?.let(::File)?.takeIf { it.exists() }
             if (shot != null) {
                 AsyncImage(model = shot, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -113,7 +123,7 @@ private fun MomentCard(m: MomentEntity, onClick: () -> Unit, onLongClick: () -> 
             Box(Modifier.align(Alignment.TopStart).padding(8.dp).width(4.dp).height(18.dp).background(Color(m.color), RoundedCornerShape(2.dp)))
             Text(
                 Formatters.duration(m.startMs), style = HudNumerals, color = Color.White,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
             )
         }
         Text(m.title, style = MaterialTheme.typography.titleSmall, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))

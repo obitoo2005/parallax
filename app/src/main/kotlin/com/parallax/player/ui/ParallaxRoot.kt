@@ -29,9 +29,12 @@ import com.parallax.player.ui.lens.TemporalLensScreen
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +43,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -53,17 +57,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import com.parallax.player.ui.feedback.InteractionFeedback
+import com.parallax.player.ui.feedback.LocalFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -113,13 +125,20 @@ import com.parallax.player.ui.theme.Palettes
 fun ParallaxRoot(appViewModel: AppViewModel, bridge: ActivityBridge) {
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
     val s = settings ?: run {
-        // DataStore answers in milliseconds; keep the window black until then.
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+        // Match the system launch surface while DataStore restores the selected theme.
+        Box(Modifier.fillMaxSize().background(Color(0xFFFDF8F5)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                Image(painterResource(R.drawable.ic_last_player_mark), contentDescription = null, modifier = Modifier.size(76.dp))
+                Text(stringResource(R.string.app_name), color = Color(0xFF171717), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         return
     }
     ParallaxTheme(Palettes.byKey(s.themeKey), reduceMotion = s.reduceMotion) {
         CompositionLocalProvider(LocalActivityBridge provides bridge) {
-            AppShell(appViewModel)
+            InteractionFeedback(haptics = s.haptics, reduceMotion = s.reduceMotion) {
+                AppShell(appViewModel)
+            }
         }
     }
 }
@@ -180,6 +199,16 @@ private fun AppShell(appViewModel: AppViewModel) {
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
     val onPlayer = destination?.hasRoute(PlayerRoute::class) == true
+    val activity = LocalActivity.current
+    val feedback = LocalFeedback.current
+    SideEffect {
+        activity?.window?.let { window ->
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !onPlayer && palette.isLight
+                isAppearanceLightNavigationBars = !onPlayer && palette.isLight
+            }
+        }
+    }
     val currentTop = TopDestination.entries.firstOrNull { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
     val wide = LocalConfiguration.current.screenWidthDp >= 600
 
@@ -193,7 +222,10 @@ private fun AppShell(appViewModel: AppViewModel) {
                     TopDestination.entries.forEach { top ->
                         NavigationRailItem(
                             selected = top == currentTop,
-                            onClick = { nav.navigateTop(top) },
+                            onClick = {
+                                if (top != currentTop) feedback.select()
+                                nav.navigateTop(top)
+                            },
                             icon = { Icon(top.icon, contentDescription = null) },
                             label = { Text(stringResource(top.label)) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = palette.accent.copy(alpha = 0.16f)),
