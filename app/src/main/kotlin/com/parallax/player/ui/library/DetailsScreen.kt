@@ -2,7 +2,7 @@ package com.parallax.player.ui.library
 
 import com.parallax.player.ui.theme.AppIcons
 import com.parallax.player.ui.components.GenomeStrip
-import androidx.compose.material3.OutlinedButton
+import com.parallax.player.ui.components.glass.OutlinedButton
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +19,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.parallax.player.ui.components.glass.AlertDialog
+import com.parallax.player.ui.components.glass.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.parallax.player.ui.components.glass.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,8 +70,8 @@ fun DetailsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(stringResource(R.string.details_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
         when (val s = state) {

@@ -401,7 +401,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                 }
                 CompositionLocalProvider(com.parallax.player.ui.theme.LocalBackdrop provides backdrop) {
                     // The actions sheet is see-through glass, so the bar and mini player fade out under it.
-                    val barAlpha by androidx.compose.animation.core.animateFloatAsState(if (sheetVideo != null) 0f else 1f, label = "barAlpha")
+                    val barAlpha by androidx.compose.animation.core.animateFloatAsState(if (sheetVideo != null || paletteOpen) 0f else 1f, label = "barAlpha")
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { alpha = barAlpha }) {
                         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
                         Column(Modifier.fillMaxWidth().onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }) {
@@ -428,11 +428,9 @@ private fun AppShell(appViewModel: AppViewModel) {
                         }
                     }
                     com.parallax.player.ui.components.VideoActionsSheet(sheetVideo, onDismiss = { sheetVideo = null }, handlers = handlers)
+                    CommandPalette(visible = paletteOpen, onRun = appViewModel::runCommand, onDismiss = { paletteOpen = false })
                 }
             }
-        }
-        if (paletteOpen) {
-            CommandPalette(onRun = appViewModel::runCommand, onDismiss = { paletteOpen = false })
         }
     }
 }
@@ -460,7 +458,7 @@ private fun NavHostController.navigateTo(destination: Destination) {
 @Composable
 private fun CrashReportDialog(report: String, onCopy: () -> Unit, onDismiss: () -> Unit) {
     val p = LocalPalette.current
-    androidx.compose.material3.AlertDialog(
+    com.parallax.player.ui.components.glass.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = p.surface,
         title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.crash_title), color = p.textPrimary) },

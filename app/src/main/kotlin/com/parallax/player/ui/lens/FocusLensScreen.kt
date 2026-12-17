@@ -26,14 +26,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.parallax.player.ui.components.glass.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import com.parallax.player.ui.components.glass.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.parallax.player.ui.components.glass.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -95,8 +95,8 @@ fun FocusLensScreen(
     val s by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
                 if (s.frame != null) Text(Formatters.precise(s.frameMs), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)

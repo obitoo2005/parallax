@@ -17,14 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.parallax.player.ui.components.glass.AlertDialog
+import com.parallax.player.ui.components.glass.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.parallax.player.ui.components.glass.OutlinedButton
+import com.parallax.player.ui.components.glass.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,8 +63,8 @@ fun PlaylistsScreen(
     val smart by viewModel.smart.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(stringResource(R.string.playlists_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             IconButton(onClick = { creating = true }) { Icon(AppIcons.Add, stringResource(R.string.playlist_new), tint = p.textPrimary) }
         }
@@ -153,7 +153,7 @@ private fun SmartSection(
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 offers.forEach { sp ->
                     val name = suggestionNameRes(sp.id)?.let { stringResource(it) } ?: sp.name
-                    androidx.compose.material3.AssistChip(
+                    com.parallax.player.ui.components.glass.AssistChip(
                         onClick = { onAddSuggestion(sp, name) },
                         label = { Text(name) },
                         leadingIcon = { Icon(AppIcons.Add, null) },
@@ -194,8 +194,8 @@ fun PlaylistDetailScreen(
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(playlist?.name ?: "", style = MaterialTheme.typography.titleLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconButton(onClick = { renaming = true }, enabled = playlist != null) { Icon(AppIcons.Edit, stringResource(R.string.cd_rename), tint = p.textPrimary) }
             IconButton(onClick = { deleting = true }, enabled = playlist != null) { Icon(AppIcons.Delete, stringResource(R.string.playlist_delete), tint = p.textPrimary) }

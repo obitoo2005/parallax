@@ -31,8 +31,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.parallax.player.ui.components.LocalBottomInset
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import com.parallax.player.ui.components.glass.AlertDialog
+import com.parallax.player.ui.components.glass.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -290,8 +290,8 @@ private fun ThemePicker(selected: String, onSelect: (String) -> Unit) {
 private fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(title, style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
         content()

@@ -11,6 +11,7 @@ import com.parallax.player.ui.components.PillChip
 import com.parallax.player.ui.theme.IconSizes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +32,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import com.parallax.player.ui.components.glass.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.parallax.player.ui.components.glass.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -96,6 +97,7 @@ fun LibraryScreen(
     }
     val endSelection = { selecting = false; selectedIds = emptySet() }
     if (selecting) androidx.activity.compose.BackHandler(onBack = endSelection)
+    else if (readyNow?.openFolder != null) androidx.activity.compose.BackHandler { viewModel.openFolder(null) }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         val ready = state as? LibraryUiState.Ready
@@ -113,9 +115,9 @@ fun LibraryScreen(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.nav_library), style = MaterialTheme.typography.displaySmall, color = p.textPrimary)
                 if (ready != null) {
-                    val bytes = remember(ready.videos) { ready.videos.sumOf { it.facts.sizeBytes ?: 0L } }
+                    val bytes = remember(ready.matched) { ready.matched.sumOf { it.facts.sizeBytes ?: 0L } }
                     Text(
-                        pluralStringResource(R.plurals.library_header_count, ready.videos.size, ready.videos.size, Formatters.bytes(bytes)),
+                        pluralStringResource(R.plurals.library_header_count, ready.matched.size, ready.matched.size, Formatters.bytes(bytes)),
                         style = MaterialTheme.typography.bodyMedium, color = p.textSecondary,
                     )
                 }
@@ -136,7 +138,7 @@ fun LibraryScreen(
                         Icon(AppIcons.MoreVert, stringResource(R.string.library_options), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
                     }
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
+                        if (!ready.byFolders || ready.openFolder != null) DropdownMenuItem(
                             text = { Text(stringResource(R.string.library_select)) },
                             leadingIcon = { Icon(AppIcons.CheckCircleOutline, null) },
                             onClick = { menuOpen = false; selecting = true },
@@ -177,7 +179,7 @@ fun LibraryScreen(
                         }
                     }
                     DropdownMenu(layoutOpen, onDismissRequest = { layoutOpen = false }) {
-                        LibraryLayout.entries.forEach { layout ->
+                        LibraryLayout.entries.filter { it != LibraryLayout.FOLDERS }.forEach { layout ->
                             DropdownMenuItem(
                                 text = { Text(stringResource(layout.labelRes())) },
                                 trailingIcon = { if (ready.layout == layout) Icon(AppIcons.Check, null) },
@@ -254,7 +256,10 @@ private fun LibraryContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                PillChip(stringResource(R.string.library_filter_all), selected = s.query.filter.activeCount == 0, onClick = vm::clearFilters)
+                PillChip(stringResource(R.string.library_filter_all), selected = s.query.filter.activeCount == 0 && !s.byFolders, onClick = vm::showAll)
+            }
+            item {
+                PillChip(stringResource(R.string.library_by_folders), selected = s.byFolders, onClick = { vm.setByFolders(!s.byFolders) })
             }
             items(QuickFilter.entries.toList()) { f ->
                 PillChip(stringResource(f.labelRes()), selected = f in s.active, onClick = { vm.toggle(f) })
@@ -276,6 +281,7 @@ private fun LibraryContent(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
         }
+        s.openFolder?.let { folder -> OpenFolderBar(folder, onBack = { vm.openFolder(null) }) }
         if (s.videos.isEmpty()) {
             if (s.scanning) {
                 LoadingState(label = stringResource(R.string.library_scanning))
@@ -297,8 +303,12 @@ private fun LibraryContent(
             return@Column
         }
         val play: (Int) -> Unit = { i -> if (selected != null) onToggle(s.videos[i]) else onPlay(s.videos, i) }
+        if (s.byFolders && s.openFolder == null) {
+            FolderGrid(s.folders, bottom, onOpen = { vm.openFolder(it.key) })
+            return@Column
+        }
         when (s.layout) {
-            LibraryLayout.GRID -> VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions, selected, sheet)
+            LibraryLayout.GRID, LibraryLayout.FOLDERS -> VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions, selected, sheet)
             LibraryLayout.POSTERS -> VideoGrid(s.videos, minWidth = 120, aspect = 2f / 3f, showMeta = false, bottom, play, actions, selected, sheet)
             LibraryLayout.LIST, LibraryLayout.COMPACT -> LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = bottom)) {
                 items(s.videos.size, key = { s.videos[it].id }) { i ->
@@ -309,11 +319,6 @@ private fun LibraryContent(
                         selected = selected?.let { v.id in it },
                     )
                 }
-            }
-            LibraryLayout.FOLDERS -> if (s.query.filter.folders.isEmpty()) {
-                FolderGrid(s.folders, bottom, onOpen = vm::setFolder)
-            } else {
-                VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions, selected, sheet)
             }
         }
     }
@@ -344,29 +349,94 @@ private fun VideoGrid(
     }
 }
 
+/**
+ * The library as folders, the way a phone's gallery shows them: Camera, Screen recordings,
+ * Downloads, WhatsApp and so on, each with its newest video as the cover and how many it holds.
+ */
 @Composable
-private fun FolderGrid(folders: List<FolderSummary>, bottom: Dp, onOpen: (String) -> Unit) {
+private fun FolderGrid(folders: List<FolderSummary>, bottom: Dp, onOpen: (FolderSummary) -> Unit) {
     val p = LocalPalette.current
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(168.dp),
+        columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        items(folders, key = { it.name }) { folder ->
-            Column(Modifier.clickable { onOpen(folder.name) }) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+        items(folders, key = { it.key }) { folder ->
+            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val label = folderLabel(folder)
+            Column(
+                Modifier
+                    .liquidPress(press, pressedScale = 0.97f)
+                    .clickable(interactionSource = press, indication = null, onClickLabel = label) { onOpen(folder) },
+            ) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp))) {
                     VideoThumbnail(folder.cover.uri, folder.cover.posterFrameMs(), Modifier.fillMaxSize())
+                    Box(
+                        Modifier.align(Alignment.BottomStart).padding(8.dp).size(32.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(folderIcon(folder.kind), null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(17.dp))
+                    }
                 }
                 Text(
-                    folder.name.ifEmpty { stringResource(R.string.library_no_folder) },
+                    label,
                     style = MaterialTheme.typography.titleSmall, color = p.textPrimary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, start = 2.dp),
                 )
-                Text(pluralStringResource(R.plurals.video_count, folder.count, folder.count), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                Text(
+                    pluralStringResource(R.plurals.video_count, folder.count, folder.count),
+                    style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(start = 2.dp),
+                )
             }
         }
     }
+}
+
+/** Above an open folder: a back button on glass, the folder's name and how many videos it holds. */
+@Composable
+private fun OpenFolderBar(folder: FolderSummary, onBack: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.parallax.player.ui.components.glass.GlassBackButton(onBack)
+        Column(Modifier.weight(1f)) {
+            Text(folderLabel(folder), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pluralStringResource(R.plurals.video_count, folder.count, folder.count), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun folderLabel(folder: FolderSummary): String {
+    val base = when (folder.kind) {
+        FolderKind.CAMERA -> stringResource(R.string.folder_camera)
+        FolderKind.SCREEN_RECORDINGS -> stringResource(R.string.folder_screen_recordings)
+        FolderKind.DOWNLOADS -> stringResource(R.string.folder_downloads)
+        FolderKind.WHATSAPP -> stringResource(R.string.folder_whatsapp)
+        FolderKind.WHATSAPP_BUSINESS -> stringResource(R.string.folder_whatsapp_business)
+        FolderKind.TELEGRAM -> stringResource(R.string.folder_telegram)
+        FolderKind.TIKTOK -> stringResource(R.string.folder_tiktok)
+        FolderKind.INSTAGRAM -> stringResource(R.string.folder_instagram)
+        FolderKind.SNAPCHAT -> stringResource(R.string.folder_snapchat)
+        FolderKind.MOVIES -> stringResource(R.string.folder_movies)
+        FolderKind.OTHER -> folder.name.ifBlank { stringResource(R.string.library_no_folder) }
+    }
+    return if (folder.sent) stringResource(R.string.folder_sent, base) else base
+}
+
+private fun folderIcon(kind: FolderKind) = when (kind) {
+    FolderKind.CAMERA -> AppIcons.Camera
+    FolderKind.SCREEN_RECORDINGS -> AppIcons.ScreenRecord
+    FolderKind.DOWNLOADS -> AppIcons.DownloadSimple
+    FolderKind.WHATSAPP, FolderKind.WHATSAPP_BUSINESS, FolderKind.TELEGRAM, FolderKind.SNAPCHAT, FolderKind.INSTAGRAM -> AppIcons.ChatCircle
+    FolderKind.TIKTOK -> AppIcons.MusicNotes
+    FolderKind.MOVIES -> AppIcons.Movie
+    FolderKind.OTHER -> AppIcons.Folder
 }
 
 fun SortField.labelRes(): Int = when (this) {

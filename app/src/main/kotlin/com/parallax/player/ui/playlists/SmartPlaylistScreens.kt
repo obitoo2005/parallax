@@ -25,16 +25,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.parallax.player.ui.components.glass.AlertDialog
+import com.parallax.player.ui.components.glass.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import com.parallax.player.ui.components.glass.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.parallax.player.ui.components.glass.OutlinedButton
+import com.parallax.player.ui.components.glass.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -252,8 +252,8 @@ fun SmartPlaylistScreen(
     var deleting by remember { mutableStateOf(false) }
     val sp = loaded?.playlist
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(sp?.name.orEmpty(), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconButton(onClick = { onEdit(playlistId) }, enabled = sp != null) { Icon(AppIcons.Edit, stringResource(R.string.smart_edit), tint = p.textPrimary) }
             IconButton(onClick = { deleting = true }, enabled = sp != null) { Icon(AppIcons.Delete, stringResource(R.string.playlist_delete), tint = p.textPrimary) }
@@ -331,8 +331,8 @@ fun SmartPlaylistEditorScreen(
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val matches by viewModel.matches.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(
                 stringResource(if (playlistId.isBlank()) R.string.smart_new else R.string.smart_edit),
                 style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f),

@@ -19,11 +19,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AssistChip
+import com.parallax.player.ui.components.glass.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.parallax.player.ui.components.glass.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +46,9 @@ import com.parallax.player.ui.components.LoadingState
 import com.parallax.player.ui.components.MessageState
 import com.parallax.player.ui.components.VideoThumbnail
 import com.parallax.player.ui.theme.LocalPalette
+import com.parallax.player.ui.theme.glassSurface
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 
 @Composable
 fun TeleportScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: TeleportViewModel = hiltViewModel()) {
@@ -54,25 +57,25 @@ fun TeleportScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: Tele
     val coverage by viewModel.coverage.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(stringResource(R.string.teleport_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                placeholder = { Text(stringResource(R.string.teleport_hint)) },
+                placeholder = { Text(stringResource(R.string.teleport_hint), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(AppIcons.Search, null) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { viewModel.search(text) }),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.teleport_example_silent, R.string.teleport_example_loud, R.string.teleport_example_blue).forEach { res ->
                     val example = stringResource(res)
-                    AssistChip(onClick = { text = example; viewModel.search(example) }, label = { Text(example) })
+                    AssistChip(onClick = { text = example; viewModel.search(example) }, label = { Text(example, maxLines = 1, softWrap = false) })
                 }
             }
             Text(
@@ -105,12 +108,14 @@ fun TeleportScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: Tele
                     }
                     items(r.hits, key = { (h, v) -> "${v.id}:${h.startMs}:${h.reason}" }) { (h, v) ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface)
-                                .clickable { viewModel.play(h, v); onOpenPlayer() }.padding(8.dp),
+                            Modifier.fillMaxWidth()
+                                .glassSurface(p, RoundedCornerShape(20.dp), fallbackTint = if (p.isLight) 0.9f else 0.7f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable { viewModel.play(h, v); onOpenPlayer() }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Box(Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp))) {
+                            Box(Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
                                 VideoThumbnail(v.uri, h.startMs, Modifier.fillMaxSize())
                             }
                             Column(Modifier.weight(1f)) {

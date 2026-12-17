@@ -81,8 +81,9 @@
     <string name="cd_subtitles">Subtitles</string>
 
     <!-- Command palette -->
-    <string name="command_hint">Search or ask, like \"unwatched 4K videos\"</string>
-    <string name="command_try">Try</string>
+    <string name="command_hint">Search or ask anything</string>
+    <string name="command_try">Suggestions</string>
+    <string name="command_fill">Edit \"%1$s\" first</string>
     <string-array name="command_examples">
         <item>resume yesterday\'s video</item>
         <item>show unwatched videos longer than 20 minutes</item>
@@ -150,6 +151,18 @@
     <string name="library_empty_title">Your library is empty</string>
     <string name="library_empty_body">Last Player didn\'t find any videos on this device. Record or download one, then rescan.</string>
     <string name="library_no_folder">Device root</string>
+    <string name="library_by_folders">By folders</string>
+    <string name="folder_camera">Camera</string>
+    <string name="folder_screen_recordings">Screen recordings</string>
+    <string name="folder_downloads">Downloads</string>
+    <string name="folder_whatsapp" translatable="false">WhatsApp</string>
+    <string name="folder_whatsapp_business" translatable="false">WhatsApp Business</string>
+    <string name="folder_telegram" translatable="false">Telegram</string>
+    <string name="folder_tiktok" translatable="false">TikTok</string>
+    <string name="folder_instagram" translatable="false">Instagram</string>
+    <string name="folder_snapchat" translatable="false">Snapchat</string>
+    <string name="folder_movies">Movies</string>
+    <string name="folder_sent">%1$s · Sent</string>
     <string name="library_no_match_title">No videos match</string>
     <string name="library_no_match_body">Try fewer filters or a different search.</string>
     <string name="library_scanning">Scanning your videos</string>
@@ -681,7 +694,7 @@
 
     <!-- Video Teleport -->
     <string name="teleport_title">Video Teleport</string>
-    <string name="teleport_hint">Try: silent parts, loudest moment, blue scenes, \"hello\"</string>
+    <string name="teleport_hint">Find a moment in your videos</string>
     <string name="teleport_example_silent">silent parts</string>
     <string name="teleport_example_loud">loudest moments</string>
     <string name="teleport_example_blue">blue scenes</string>

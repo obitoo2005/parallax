@@ -87,8 +87,8 @@ fun TimeMachineScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: T
     val message by viewModel.message.collectAsStateWithLifecycle()
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.parallax.player.ui.components.glass.GlassBackButton(onBack)
             Text(stringResource(R.string.tm_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             IconButton(onClick = viewModel::saveNow, enabled = playback.hasMedia) {
                 Icon(AppIcons.BookmarkAdd, stringResource(R.string.tm_save), tint = if (playback.hasMedia) p.textPrimary else p.textSecondary)
