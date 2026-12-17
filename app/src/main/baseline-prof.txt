@@ -1,0 +1,6 @@
+# Compiled ahead of time when the app is installed, so first scrolls and screen changes don't
+# stutter while the code warms up. Compose and the other libraries bring their own rules.
+HSPLcom/parallax/player/**->**(**)**
+Lcom/parallax/player/**;
+HSPLcom/parallax/core/**->**(**)**
+Lcom/parallax/core/**;

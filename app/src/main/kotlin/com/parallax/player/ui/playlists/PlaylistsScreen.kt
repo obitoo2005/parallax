@@ -1,5 +1,6 @@
 package com.parallax.player.ui.playlists
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,18 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -75,9 +64,9 @@ fun PlaylistsScreen(
     var creating by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.playlists_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
-            IconButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, stringResource(R.string.playlist_new), tint = p.textPrimary) }
+            IconButton(onClick = { creating = true }) { Icon(AppIcons.Add, stringResource(R.string.playlist_new), tint = p.textPrimary) }
         }
         val list = playlists
         val smartList = smart
@@ -108,7 +97,7 @@ fun PlaylistsScreen(
                             .clickable { onOpen(s.playlist.id) }.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null, tint = p.accent)
+                        Icon(AppIcons.PlaylistPlay, null, tint = p.accent)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(s.playlist.name, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(pluralStringResource(R.plurals.playlist_count, s.count, s.count), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
@@ -147,7 +136,7 @@ private fun SmartSection(
                     .clickable { onOpen(s.playlist.id) }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = p.accent)
+                Icon(AppIcons.AutoAwesome, null, tint = p.accent)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.playlist.name, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
@@ -167,7 +156,7 @@ private fun SmartSection(
                     androidx.compose.material3.AssistChip(
                         onClick = { onAddSuggestion(sp, name) },
                         label = { Text(name) },
-                        leadingIcon = { Icon(Icons.Rounded.Add, null) },
+                        leadingIcon = { Icon(AppIcons.Add, null) },
                     )
                 }
             }
@@ -206,16 +195,16 @@ fun PlaylistDetailScreen(
     var deleting by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(playlist?.name ?: "", style = MaterialTheme.typography.titleLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            IconButton(onClick = { renaming = true }, enabled = playlist != null) { Icon(Icons.Rounded.Edit, stringResource(R.string.cd_rename), tint = p.textPrimary) }
-            IconButton(onClick = { deleting = true }, enabled = playlist != null) { Icon(Icons.Rounded.Delete, stringResource(R.string.playlist_delete), tint = p.textPrimary) }
+            IconButton(onClick = { renaming = true }, enabled = playlist != null) { Icon(AppIcons.Edit, stringResource(R.string.cd_rename), tint = p.textPrimary) }
+            IconButton(onClick = { deleting = true }, enabled = playlist != null) { Icon(AppIcons.Delete, stringResource(R.string.playlist_delete), tint = p.textPrimary) }
         }
         val list = items
         when {
             list == null -> LoadingState()
             list.isEmpty() -> MessageState(
-                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                icon = AppIcons.PlaylistPlay,
                 title = stringResource(R.string.playlist_empty_title),
                 body = stringResource(R.string.playlist_empty_body),
             )
@@ -232,7 +221,7 @@ fun PlaylistDetailScreen(
                     }
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { viewModel.play(0, onOpenPlayer) }, enabled = missing < list.size) {
-                            Icon(Icons.Rounded.PlayArrow, null)
+                            Icon(AppIcons.PlayArrow, null)
                             Text(stringResource(R.string.playlist_play), modifier = Modifier.padding(start = 6.dp))
                         }
                         OutlinedButton(onClick = viewModel::exportVideo, enabled = export.progress == null && missing < list.size) {
@@ -242,7 +231,7 @@ fun PlaylistDetailScreen(
                     export.progress?.let { pr ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                             LinearProgressIndicator(progress = { pr / 100f }, modifier = Modifier.weight(1f))
-                            IconButton(onClick = viewModel::cancelExport) { Icon(Icons.Rounded.Close, stringResource(R.string.action_cancel), tint = p.textPrimary) }
+                            IconButton(onClick = viewModel::cancelExport) { Icon(AppIcons.Close, stringResource(R.string.action_cancel), tint = p.textPrimary) }
                         }
                         Text(stringResource(R.string.playlist_exporting, pr), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                     }
@@ -283,7 +272,7 @@ private fun EntryRow(item: PlaylistItem, index: Int, count: Int, onPlay: () -> U
     ) {
         Box(Modifier.width(96.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(p.hairline), contentAlignment = Alignment.Center) {
             if (v != null) VideoThumbnail(v.uri, item.entry.clipStartMs ?: (v.facts.durationMs?.div(3)), Modifier.fillMaxSize())
-            else Icon(Icons.Rounded.VideoFile, null, tint = p.textSecondary)
+            else Icon(AppIcons.VideoFile, null, tint = p.textSecondary)
         }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(v?.title ?: item.entry.displayName, style = MaterialTheme.typography.bodyMedium, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -302,10 +291,10 @@ private fun EntryRow(item: PlaylistItem, index: Int, count: Int, onPlay: () -> U
             )
         }
         Column {
-            IconButton(onClick = { onMove(-1) }, enabled = index > 0) { Icon(Icons.Rounded.ArrowUpward, stringResource(R.string.cd_move_up), tint = p.textPrimary) }
-            IconButton(onClick = { onMove(1) }, enabled = index < count - 1) { Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.cd_move_down), tint = p.textPrimary) }
+            IconButton(onClick = { onMove(-1) }, enabled = index > 0) { Icon(AppIcons.ArrowUpward, stringResource(R.string.cd_move_up), tint = p.textPrimary) }
+            IconButton(onClick = { onMove(1) }, enabled = index < count - 1) { Icon(AppIcons.ArrowDownward, stringResource(R.string.cd_move_down), tint = p.textPrimary) }
         }
-        IconButton(onClick = onRemove) { Icon(Icons.Rounded.Close, stringResource(R.string.playlist_remove), tint = p.textPrimary) }
+        IconButton(onClick = onRemove) { Icon(AppIcons.Close, stringResource(R.string.playlist_remove), tint = p.textPrimary) }
     }
 }
 

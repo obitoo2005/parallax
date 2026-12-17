@@ -1,5 +1,6 @@
 package com.parallax.player.ui.parallel
 
+import com.parallax.player.ui.theme.AppIcons
 import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,14 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Compare
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -93,10 +86,10 @@ fun ParallelRealityScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.parallel_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             if (s.first != null && s.second != null) {
-                IconButton(onClick = viewModel::swap) { Icon(Icons.Rounded.SwapHoriz, stringResource(R.string.parallel_swap), tint = p.textPrimary) }
+                IconButton(onClick = viewModel::swap) { Icon(AppIcons.SwapHoriz, stringResource(R.string.parallel_swap), tint = p.textPrimary) }
             }
         }
 
@@ -146,7 +139,7 @@ private fun PickCard(label: String, video: LibraryVideo?, modifier: Modifier, on
             )
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.Compare, null, tint = p.accent, modifier = Modifier.size(32.dp))
+                Icon(AppIcons.Compare, null, tint = p.accent, modifier = Modifier.size(32.dp))
                 Text(label, style = MaterialTheme.typography.titleMedium, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
             }
         }
@@ -279,14 +272,14 @@ private fun Controls(s: ParallelState, vm: ParallelViewModel, onChange: (Side) -
                 stringResource(R.string.parallel_times, Formatters.precise(s.firstMs), Formatters.precise(s.secondMs)),
                 style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { vm.stepFrames(-1) }) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.parallel_frame_back), tint = p.textPrimary) }
+            IconButton(onClick = { vm.stepFrames(-1) }) { Icon(AppIcons.SkipPrevious, stringResource(R.string.parallel_frame_back), tint = p.textPrimary) }
             IconButton(onClick = vm::togglePlay, enabled = !s.frameFallback) {
                 Icon(
-                    if (s.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (s.playing) AppIcons.Pause else AppIcons.PlayArrow,
                     stringResource(if (s.playing) R.string.cd_pause else R.string.cd_play), tint = p.textPrimary,
                 )
             }
-            IconButton(onClick = { vm.stepFrames(1) }) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.parallel_frame_forward), tint = p.textPrimary) }
+            IconButton(onClick = { vm.stepFrames(1) }) { Icon(AppIcons.SkipNext, stringResource(R.string.parallel_frame_forward), tint = p.textPrimary) }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -394,7 +387,7 @@ private fun VideoPicker(title: String, exclude: Long?, viewModel: ParallelViewMo
                 when {
                     list == null -> LoadingState(Modifier.height(120.dp))
                     list.isEmpty() -> MessageState(
-                        icon = Icons.Rounded.Compare,
+                        icon = AppIcons.Compare,
                         title = stringResource(R.string.parallel_pick_empty_title),
                         body = stringResource(R.string.parallel_pick_empty_body),
                     )

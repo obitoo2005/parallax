@@ -1,5 +1,6 @@
 package com.parallax.player.ui.player
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -113,7 +111,7 @@ internal fun OptionRow(label: String, selected: Boolean, enabled: Boolean = true
             Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) p.textPrimary else p.textSecondary)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
         }
-        if (selected) Icon(Icons.Rounded.Check, null, tint = p.accent)
+        if (selected) Icon(AppIcons.Check, null, tint = p.accent)
     }
 }
 
@@ -305,7 +303,7 @@ private fun ColumnScope.DialoguePanel(state: PlaybackUiState, dialogue: Dialogue
         query, { query = it },
         placeholder = { Text(stringResource(R.string.dialogue_search)) },
         singleLine = true,
-        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.cd_clear)) } },
+        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(AppIcons.Close, stringResource(R.string.cd_clear)) } },
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -364,7 +362,7 @@ private fun ColumnScope.QueuePanel(state: PlaybackUiState, vm: PlayerViewModel) 
                 )
                 if (i != state.queueIndex) {
                     IconButton(onClick = { vm.controller.removeFromQueue(i) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.Close, stringResource(R.string.cd_remove_from_queue), tint = p.textSecondary)
+                        Icon(AppIcons.Close, stringResource(R.string.cd_remove_from_queue), tint = p.textSecondary)
                     }
                 }
             }

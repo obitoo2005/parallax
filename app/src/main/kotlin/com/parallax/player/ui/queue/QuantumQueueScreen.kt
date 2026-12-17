@@ -1,5 +1,6 @@
 package com.parallax.player.ui.queue
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,12 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -63,7 +58,7 @@ fun QuantumQueueScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: 
     val preview by viewModel.preview.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.qq_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             TextButton(onClick = viewModel::reset) { Text(stringResource(R.string.qq_reset)) }
         }
@@ -153,12 +148,12 @@ fun QuantumQueueScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: 
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { viewModel.play(pv.videos); onOpenPlayer() }, enabled = pv.videos.isNotEmpty()) {
-                            Icon(Icons.Rounded.PlayArrow, null)
+                            Icon(AppIcons.PlayArrow, null)
                             Text(stringResource(R.string.qq_play), Modifier.padding(start = 6.dp))
                         }
                         if (rules.shuffle) {
                             OutlinedButton(onClick = viewModel::reshuffle) {
-                                Icon(Icons.Rounded.Shuffle, null)
+                                Icon(AppIcons.Shuffle, null)
                                 Text(stringResource(R.string.qq_reshuffle), Modifier.padding(start = 6.dp))
                             }
                         }
@@ -186,10 +181,10 @@ fun QuantumQueueScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: 
                         Text(Formatters.duration(v.facts.durationMs, stringResource(R.string.value_unknown)), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
                     }
                     IconButton(onClick = { viewModel.pin(v.id) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.PushPin, stringResource(R.string.qq_pin), tint = if (v.id in rules.pinnedIds) p.accent else p.textPrimary)
+                        Icon(AppIcons.PushPin, stringResource(R.string.qq_pin), tint = if (v.id in rules.pinnedIds) p.accent else p.textPrimary)
                     }
                     IconButton(onClick = { viewModel.exclude(v.id) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.Close, stringResource(R.string.qq_exclude), tint = p.textPrimary)
+                        Icon(AppIcons.Close, stringResource(R.string.qq_exclude), tint = p.textPrimary)
                     }
                 }
             }

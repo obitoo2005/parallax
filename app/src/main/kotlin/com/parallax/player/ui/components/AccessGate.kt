@@ -1,5 +1,6 @@
 package com.parallax.player.ui.components
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -7,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,7 +36,7 @@ val LocalAccessActions = staticCompositionLocalOf { AccessActions() }
 fun NoAccessState(modifier: Modifier = Modifier) {
     val a = LocalAccessActions.current
     MessageState(
-        icon = Icons.Rounded.VideoLibrary,
+        icon = AppIcons.VideoLibrary,
         title = stringResource(R.string.access_title),
         body = stringResource(if (a.deniedBefore) R.string.access_body_denied else R.string.access_body),
         primaryLabel = stringResource(if (a.deniedBefore) R.string.access_open_settings else R.string.access_allow),
@@ -64,7 +62,7 @@ fun PartialAccessBanner(modifier: Modifier = Modifier) {
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Info, null, tint = p.accent, modifier = Modifier.size(18.dp))
+        Icon(AppIcons.Info, null, tint = p.accent, modifier = Modifier.size(18.dp))
         Text(
             stringResource(R.string.access_partial_banner),
             style = MaterialTheme.typography.bodySmall,

@@ -1,5 +1,6 @@
 package com.parallax.player.ui.components
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -11,11 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,18 +75,18 @@ fun MiniPlayer(
         }
         IconButton(onClick = onToggle) {
             Icon(
-                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (state.isPlaying) AppIcons.Pause else AppIcons.PlayArrow,
                 contentDescription = stringResource(if (state.isPlaying) R.string.cd_pause else R.string.cd_play),
                 tint = p.textPrimary,
             )
         }
         if (state.hasNext) {
             IconButton(onClick = onNext) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.cd_next), tint = p.textPrimary)
+                Icon(AppIcons.SkipNext, contentDescription = stringResource(R.string.cd_next), tint = p.textPrimary)
             }
         }
         IconButton(onClick = onClose) {
-            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_stop_playback), tint = p.textSecondary)
+            Icon(AppIcons.Close, contentDescription = stringResource(R.string.cd_stop_playback), tint = p.textSecondary)
         }
     }
 }

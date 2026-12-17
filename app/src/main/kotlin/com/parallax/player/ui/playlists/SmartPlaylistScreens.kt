@@ -1,5 +1,6 @@
 package com.parallax.player.ui.playlists
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -24,14 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -260,16 +253,16 @@ fun SmartPlaylistScreen(
     val sp = loaded?.playlist
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(sp?.name.orEmpty(), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onEdit(playlistId) }, enabled = sp != null) { Icon(Icons.Rounded.Edit, stringResource(R.string.smart_edit), tint = p.textPrimary) }
-            IconButton(onClick = { deleting = true }, enabled = sp != null) { Icon(Icons.Rounded.Delete, stringResource(R.string.playlist_delete), tint = p.textPrimary) }
+            IconButton(onClick = { onEdit(playlistId) }, enabled = sp != null) { Icon(AppIcons.Edit, stringResource(R.string.smart_edit), tint = p.textPrimary) }
+            IconButton(onClick = { deleting = true }, enabled = sp != null) { Icon(AppIcons.Delete, stringResource(R.string.playlist_delete), tint = p.textPrimary) }
         }
         val l = loaded
         when {
             l == null -> LoadingState()
             l.playlist == null -> MessageState(
-                icon = Icons.Rounded.AutoAwesome,
+                icon = AppIcons.AutoAwesome,
                 title = stringResource(R.string.smart_gone_title),
                 body = stringResource(R.string.smart_gone_body),
                 primaryLabel = stringResource(R.string.action_back),
@@ -284,7 +277,7 @@ fun SmartPlaylistScreen(
                         style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 4.dp),
                     )
                     Button(onClick = { viewModel.play(0, onOpenPlayer) }, enabled = l.videos.isNotEmpty(), modifier = Modifier.padding(top = 8.dp)) {
-                        Icon(Icons.Rounded.PlayArrow, null)
+                        Icon(AppIcons.PlayArrow, null)
                         Text(stringResource(R.string.playlist_play), modifier = Modifier.padding(start = 6.dp))
                     }
                     Text(stringResource(R.string.smart_live_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
@@ -339,7 +332,7 @@ fun SmartPlaylistEditorScreen(
     val matches by viewModel.matches.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(
                 stringResource(if (playlistId.isBlank()) R.string.smart_new else R.string.smart_edit),
                 style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f),
@@ -417,7 +410,7 @@ private fun RuleEditor(rule: SmartRule, index: Int, vm: SmartEditorViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(rule.kind.labelRes()), style = MaterialTheme.typography.bodyLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             IconButton(onClick = { vm.update { pl -> pl.copy(rules = pl.rules.filterIndexed { i, _ -> i != index }) } }) {
-                Icon(Icons.Rounded.Close, stringResource(R.string.smart_remove_rule), tint = p.textSecondary)
+                Icon(AppIcons.Close, stringResource(R.string.smart_remove_rule), tint = p.textSecondary)
             }
         }
         if (rule.kind.text) {
@@ -450,7 +443,7 @@ private fun AddRuleButton(onAdd: (SmartRuleKind) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+            Icon(AppIcons.Add, null, Modifier.size(18.dp))
             Text(stringResource(R.string.smart_add_rule), modifier = Modifier.padding(start = 6.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

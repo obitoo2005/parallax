@@ -1,10 +1,8 @@
 package com.parallax.player.ui.library
 
+import com.parallax.player.ui.theme.AppIcons
 import com.parallax.player.ui.components.GenomeStrip
-import androidx.compose.material.icons.rounded.Compare
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,14 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -81,13 +71,13 @@ fun DetailsScreen(
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.details_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
         when (val s = state) {
             DetailsUiState.Loading -> LoadingState()
             DetailsUiState.Missing -> MessageState(
-                icon = Icons.Rounded.VisibilityOff,
+                icon = AppIcons.VisibilityOff,
                 title = stringResource(R.string.details_missing_title),
                 body = stringResource(R.string.details_missing_body),
                 primaryLabel = stringResource(R.string.action_back),
@@ -121,7 +111,7 @@ private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val resuming = f.positionMs > 0 && !f.completed
             Button(onClick = onPlay) {
-                Icon(Icons.Rounded.PlayArrow, null)
+                Icon(AppIcons.PlayArrow, null)
                 Text(
                     if (resuming) stringResource(R.string.action_resume_at, Formatters.duration(f.positionMs)) else stringResource(R.string.action_play),
                     modifier = Modifier.padding(start = 6.dp),
@@ -129,12 +119,12 @@ private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay
             }
             IconButton(onClick = { vm.setFavorite(!f.favorite) }) {
                 Icon(
-                    if (f.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    if (f.favorite) AppIcons.Star else AppIcons.StarBorder,
                     stringResource(if (f.favorite) R.string.cd_unfavorite else R.string.cd_favorite),
                     tint = if (f.favorite) p.accent else p.textPrimary,
                 )
             }
-            IconButton(onClick = { renaming = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.cd_rename), tint = p.textPrimary) }
+            IconButton(onClick = { renaming = true }) { Icon(AppIcons.Edit, stringResource(R.string.cd_rename), tint = p.textPrimary) }
             IconButton(onClick = {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = e.mimeType ?: "video/*"
@@ -142,22 +132,22 @@ private fun DetailsContent(s: DetailsUiState.Ready, vm: DetailsViewModel, onPlay
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.share_title)))
-            }) { Icon(Icons.Rounded.Share, stringResource(R.string.cd_share), tint = p.textPrimary) }
-            IconButton(onClick = { confirmHide = true }) { Icon(Icons.Rounded.VisibilityOff, stringResource(R.string.cd_hide), tint = p.textPrimary) }
+            }) { Icon(AppIcons.Share, stringResource(R.string.cd_share), tint = p.textPrimary) }
+            IconButton(onClick = { confirmHide = true }) { Icon(AppIcons.VisibilityOff, stringResource(R.string.cd_hide), tint = p.textPrimary) }
         }
 
         // Temporal Lens and Video Genome
         OutlinedButton(onClick = onOpenLens, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.Insights, null)
+            Icon(AppIcons.Insights, null)
             Text(stringResource(R.string.lens_open), modifier = Modifier.padding(start = 6.dp))
         }
         OutlinedButton(onClick = onCompare, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.Compare, null)
+            Icon(AppIcons.Compare, null)
             Text(stringResource(R.string.parallel_open), modifier = Modifier.padding(start = 6.dp))
         }
         var addingToPlaylist by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { addingToPlaylist = true }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null)
+            Icon(AppIcons.PlaylistAdd, null)
             Text(stringResource(R.string.playlist_add_title), modifier = Modifier.padding(start = 6.dp))
         }
         if (addingToPlaylist) {

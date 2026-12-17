@@ -1,5 +1,6 @@
 package com.parallax.player.ui.lens
 
+import com.parallax.player.ui.theme.AppIcons
 import android.graphics.Matrix
 import android.net.Uri
 import android.view.TextureView
@@ -25,11 +26,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -100,7 +96,7 @@ fun FocusLensScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
                 if (s.frame != null) Text(Formatters.precise(s.frameMs), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
@@ -111,7 +107,7 @@ fun FocusLensScreen(
         }
         when {
             s.phase == LensPhase.FAILED -> MessageState(
-                icon = Icons.Rounded.VideocamOff,
+                icon = AppIcons.VideocamOff,
                 title = stringResource(R.string.focus_failed_title),
                 body = s.error?.takeIf { it.isNotBlank() } ?: stringResource(R.string.focus_failed_body),
                 primaryLabel = stringResource(R.string.action_retry),
@@ -431,7 +427,7 @@ private fun PreviewPane(player: ExoPlayer, s: LensState) {
             }
         }) {
             Icon(
-                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (playing) AppIcons.Pause else AppIcons.PlayArrow,
                 stringResource(if (playing) R.string.cd_pause else R.string.cd_play), tint = p.textPrimary,
             )
         }

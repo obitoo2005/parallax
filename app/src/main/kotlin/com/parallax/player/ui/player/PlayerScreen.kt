@@ -1,5 +1,6 @@
 package com.parallax.player.ui.player
 
+import com.parallax.player.ui.theme.AppIcons
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -32,26 +33,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Forward10
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PictureInPictureAlt
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Replay10
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,14 +54,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.material.icons.outlined.ScreenRotation
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.Fullscreen
-import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
@@ -117,10 +95,6 @@ import com.parallax.player.ui.theme.liquidPress
 import com.parallax.player.ui.theme.backdropSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -282,7 +256,7 @@ fun PlayerScreen(
     if (!state.hasMedia) {
         Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
             MessageState(
-                icon = Icons.Rounded.VideocamOff,
+                icon = AppIcons.VideocamOff,
                 title = stringResource(R.string.player_nothing_title),
                 body = stringResource(R.string.player_nothing_body),
                 primaryLabel = stringResource(R.string.action_back),
@@ -440,7 +414,7 @@ fun PlayerScreen(
                     IconButton(
                         onClick = { locked = false; interactionTick++ },
                         modifier = Modifier.safeDrawingPadding().padding(16.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
-                    ) { Icon(Icons.Rounded.Lock, stringResource(R.string.cd_unlock), tint = Color.White) }
+                    ) { Icon(AppIcons.Lock, stringResource(R.string.cd_unlock), tint = Color.White) }
                 }
             } else {
                 val room = shadow
@@ -508,7 +482,7 @@ fun PlayerScreen(
             state.error?.let { message ->
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f))) {
                     MessageState(
-                        icon = Icons.Rounded.VideocamOff,
+                        icon = AppIcons.VideocamOff,
                         title = stringResource(R.string.player_error_title),
                         body = message,
                         primaryLabel = stringResource(R.string.action_retry),
@@ -654,7 +628,7 @@ private fun Controls(
         Column(Modifier.fillMaxSize().windowInsetsPadding(clearOfBars)) {
             // Top bar
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), 44.dp, 22.dp, onBack)
+                GlassCircle(AppIcons.ArrowBack, stringResource(R.string.cd_back), 44.dp, 22.dp, onBack)
                 Text(
                     state.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -664,10 +638,10 @@ private fun Controls(
                     modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                 )
                 if (!minimal) {
-                    GlassCircle(Icons.Rounded.Headphones, stringResource(R.string.cd_audio), 44.dp, 22.dp, { onPanel(PlayerPanel.AUDIO) })
+                    GlassCircle(AppIcons.Headphones, stringResource(R.string.cd_audio), 44.dp, 22.dp, { onPanel(PlayerPanel.AUDIO) })
                     Spacer(Modifier.width(10.dp))
                 }
-                GlassCircle(Icons.Rounded.MoreHoriz, stringResource(R.string.cd_more), 44.dp, 22.dp, { onPanel(PlayerPanel.MORE) })
+                GlassCircle(AppIcons.MoreHoriz, stringResource(R.string.cd_more), 44.dp, 22.dp, { onPanel(PlayerPanel.MORE) })
             }
             Spacer(Modifier.weight(1f))
             // Centre transport: the gaps shrink on narrow phones so nothing is cut off at the edges.
@@ -683,16 +657,16 @@ private fun Controls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (showSkipTracks) {
-                        BarIcon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), onClick = controller::previous, iconSize = 26.dp, boxSize = 44.dp, enabled = state.hasPrevious)
+                        BarIcon(AppIcons.SkipPrevious, stringResource(R.string.cd_previous), onClick = controller::previous, iconSize = 26.dp, boxSize = 44.dp, enabled = state.hasPrevious)
                     }
                     if (!minimal) {
                         GlassCircle(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), 56.dp, 28.dp, { controller.seekBy(-skipSeconds * 1000L) })
                     }
                     GlassCircle(
                         when {
-                            state.isEnded -> Icons.Rounded.Replay
-                            state.playWhenReady -> Icons.Rounded.Pause
-                            else -> Icons.Rounded.PlayArrow
+                            state.isEnded -> AppIcons.Replay
+                            state.playWhenReady -> AppIcons.Pause
+                            else -> AppIcons.PlayArrow
                         },
                         stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
                         playSize, 36.dp, controller::togglePlay,
@@ -701,7 +675,7 @@ private fun Controls(
                         GlassCircle(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), 56.dp, 28.dp, { controller.seekBy(skipSeconds * 1000L) })
                     }
                     if (showSkipTracks) {
-                        BarIcon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), onClick = controller::next, iconSize = 26.dp, boxSize = 44.dp, enabled = state.hasNext)
+                        BarIcon(AppIcons.SkipNext, stringResource(R.string.cd_next), onClick = controller::next, iconSize = 26.dp, boxSize = 44.dp, enabled = state.hasNext)
                     }
                 }
             }
@@ -732,8 +706,8 @@ private fun Controls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val slot = Modifier.weight(1f)
-                    BarIcon(Icons.Outlined.LockOpen, stringResource(R.string.cd_lock), onLock, slot)
-                    BarIcon(Icons.Outlined.Fullscreen, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), onFit, slot, iconSize = 26.dp)
+                    BarIcon(AppIcons.LockOpen, stringResource(R.string.cd_lock), onLock, slot)
+                    BarIcon(AppIcons.Fullscreen, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), onFit, slot, iconSize = 26.dp)
                     Box(slot, contentAlignment = Alignment.Center) {
                         val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Text(
@@ -753,14 +727,14 @@ private fun Controls(
                                 .padding(horizontal = 4.dp, vertical = 10.dp),
                         )
                     }
-                    BarIcon(Icons.Outlined.ClosedCaption, stringResource(R.string.cd_subtitles), { onPanel(PlayerPanel.SUBTITLES) }, slot)
-                    BarIcon(Icons.Outlined.Tune, stringResource(R.string.cd_picture), { onPanel(PlayerPanel.PICTURE) }, slot)
+                    BarIcon(AppIcons.ClosedCaption, stringResource(R.string.cd_subtitles), { onPanel(PlayerPanel.SUBTITLES) }, slot)
+                    BarIcon(AppIcons.Tune, stringResource(R.string.cd_picture), { onPanel(PlayerPanel.PICTURE) }, slot)
                     if (state.sleepAtMs != null || state.sleepAfterCurrent) {
-                        BarIcon(Icons.Outlined.Bedtime, stringResource(R.string.cd_sleep), { onPanel(PlayerPanel.SLEEP) }, slot)
+                        BarIcon(AppIcons.Bedtime, stringResource(R.string.cd_sleep), { onPanel(PlayerPanel.SLEEP) }, slot)
                     }
-                    BarIcon(Icons.Outlined.BookmarkAdd, stringResource(R.string.cd_save_moment), onMoment, slot)
-                    BarIcon(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.cd_pip), onPip, slot)
-                    BarIcon(Icons.Outlined.ScreenRotation, stringResource(R.string.cd_rotate), onRotate, slot)
+                    BarIcon(AppIcons.BookmarkAdd, stringResource(R.string.cd_save_moment), onMoment, slot)
+                    BarIcon(AppIcons.PictureInPictureAlt, stringResource(R.string.cd_pip), onPip, slot)
+                    BarIcon(AppIcons.ScreenRotation, stringResource(R.string.cd_rotate), onRotate, slot)
                 }
             } else {
                 Spacer(Modifier.height(12.dp))

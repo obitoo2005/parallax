@@ -1,5 +1,6 @@
 package com.parallax.player.ui.vault
 
+import com.parallax.player.ui.theme.AppIcons
 import android.view.WindowManager
 import android.os.Build
 import androidx.activity.compose.LocalActivity
@@ -28,13 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -62,7 +56,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -139,10 +132,10 @@ fun VaultScreen(
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.vault_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             if (status is VaultStatus.Unlocked) {
-                IconButton(onClick = viewModel::lock) { Icon(Icons.Rounded.Lock, stringResource(R.string.vault_lock_now), tint = p.textPrimary) }
+                IconButton(onClick = viewModel::lock) { Icon(AppIcons.Lock, stringResource(R.string.vault_lock_now), tint = p.textPrimary) }
             }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -244,7 +237,7 @@ private fun LockedView(s: VaultStatus.Locked, busy: Boolean, vm: VaultViewModel)
         if (s.biometric && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             LaunchedEffect(Unit) { vm.requestBiometricUnlock() }
             OutlinedButton(onClick = { vm.requestBiometricUnlock() }, enabled = !busy) {
-                Icon(Icons.Rounded.Fingerprint, null)
+                Icon(AppIcons.Fingerprint, null)
                 Text(stringResource(R.string.vault_bio_unlock), modifier = Modifier.padding(start = 6.dp))
             }
         }
@@ -279,7 +272,7 @@ private fun UnlockedView(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { vm.vault.holdOpenForPicker(); importer.launch(arrayOf("video/*")) }, enabled = progress == null) {
-                    Icon(Icons.Rounded.Add, null)
+                    Icon(AppIcons.Add, null)
                     Text(stringResource(R.string.vault_add), modifier = Modifier.padding(start = 6.dp))
                 }
                 if (items.isNotEmpty()) TextButton(onClick = { vm.play(0, onOpenPlayer) }) { Text(stringResource(R.string.vault_play_all)) }
@@ -303,7 +296,7 @@ private fun UnlockedView(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
                 Box(Modifier.size(96.dp, 54.dp).clip(RoundedCornerShape(8.dp)).background(p.hairline), contentAlignment = Alignment.Center) {
                     val t = thumbs[item.id]
                     if (t != null) Image(t, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    else Icon(Icons.Rounded.VideoFile, null, tint = p.textSecondary)
+                    else Icon(AppIcons.VideoFile, null, tint = p.textSecondary)
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(item.name, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary, maxLines = 2)
@@ -317,9 +310,9 @@ private fun UnlockedView(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
                     )
                 }
                 IconButton(onClick = { exportId = item.id; vm.vault.holdOpenForPicker(); exporter.launch(item.name) }) {
-                    Icon(Icons.Rounded.FileDownload, stringResource(R.string.vault_export), tint = p.textPrimary)
+                    Icon(AppIcons.FileDownload, stringResource(R.string.vault_export), tint = p.textPrimary)
                 }
-                IconButton(onClick = { removeItem = item }) { Icon(Icons.Rounded.Delete, stringResource(R.string.vault_remove), tint = p.textPrimary) }
+                IconButton(onClick = { removeItem = item }) { Icon(AppIcons.Delete, stringResource(R.string.vault_remove), tint = p.textPrimary) }
             }
         }
         item {

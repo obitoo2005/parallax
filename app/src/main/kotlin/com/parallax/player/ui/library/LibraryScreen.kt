@@ -1,10 +1,7 @@
 package com.parallax.player.ui.library
 
-import androidx.compose.material.icons.rounded.AutoAwesomeMotion
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
 import com.parallax.core.format.Formatters
@@ -32,14 +29,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.FilterAltOff
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -80,12 +69,6 @@ import com.parallax.player.ui.components.posterFrameMs
 import com.parallax.player.ui.theme.LocalPalette
 import com.parallax.player.ui.theme.liquidPress
 import com.parallax.player.ui.theme.glassSurface
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 
@@ -138,44 +121,44 @@ fun LibraryScreen(
                 }
             }
             IconButton(onClick = { searching = !searching; if (!searching) viewModel.setText("") }) {
-                Icon(Icons.Rounded.Search, stringResource(R.string.library_search_hint), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                Icon(AppIcons.Search, stringResource(R.string.library_search_hint), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
             }
             if (ready != null) {
                 val grid = ready.layout == LibraryLayout.GRID || ready.layout == LibraryLayout.POSTERS
                 IconButton(onClick = { viewModel.setLayout(if (grid) LibraryLayout.LIST else LibraryLayout.GRID) }) {
                     Icon(
-                        if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                        if (grid) AppIcons.ViewList else AppIcons.GridView,
                         stringResource(R.string.cd_layout), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium),
                     )
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.library_options), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                        Icon(AppIcons.MoreVert, stringResource(R.string.library_options), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
                     }
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.library_select)) },
-                            leadingIcon = { Icon(Icons.Rounded.CheckCircleOutline, null) },
+                            leadingIcon = { Icon(AppIcons.CheckCircleOutline, null) },
                             onClick = { menuOpen = false; selecting = true },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.cd_sort)) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) },
+                            leadingIcon = { Icon(AppIcons.Sort, null) },
                             onClick = { menuOpen = false; sortOpen = true },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.cd_layout)) },
-                            leadingIcon = { Icon(Icons.Rounded.GridView, null) },
+                            leadingIcon = { Icon(AppIcons.GridView, null) },
                             onClick = { menuOpen = false; layoutOpen = true },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.playlists_title)) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null) },
+                            leadingIcon = { Icon(AppIcons.PlaylistPlay, null) },
                             onClick = { menuOpen = false; onOpenPlaylists() },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.qq_title)) },
-                            leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMotion, null) },
+                            leadingIcon = { Icon(AppIcons.AutoAwesomeMotion, null) },
                             onClick = { menuOpen = false; onOpenQueue() },
                         )
                     }
@@ -197,7 +180,7 @@ fun LibraryScreen(
                         LibraryLayout.entries.forEach { layout ->
                             DropdownMenuItem(
                                 text = { Text(stringResource(layout.labelRes())) },
-                                trailingIcon = { if (ready.layout == layout) Icon(Icons.Rounded.Check, null) },
+                                trailingIcon = { if (ready.layout == layout) Icon(AppIcons.Check, null) },
                                 onClick = { viewModel.setLayout(layout); layoutOpen = false },
                             )
                         }
@@ -256,10 +239,10 @@ private fun LibraryContent(
                 onValueChange = vm::setText,
                 placeholder = { Text(stringResource(R.string.library_search_hint)) },
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                leadingIcon = { Icon(AppIcons.Search, null) },
                 trailingIcon = {
                     if (s.query.filter.text.isNotEmpty()) {
-                        IconButton(onClick = { vm.setText("") }) { Icon(Icons.Rounded.Clear, stringResource(R.string.cd_clear)) }
+                        IconButton(onClick = { vm.setText("") }) { Icon(AppIcons.Clear, stringResource(R.string.cd_clear)) }
                     }
                 },
                 shape = RoundedCornerShape(50),
@@ -280,7 +263,7 @@ private fun LibraryContent(
                 item {
                     PillChip(
                         folder.ifEmpty { stringResource(R.string.library_no_folder) },
-                        selected = true, onClick = { vm.setFolder(null) }, leading = Icons.Rounded.Clear,
+                        selected = true, onClick = { vm.setFolder(null) }, leading = AppIcons.Clear,
                     )
                 }
             }
@@ -298,13 +281,13 @@ private fun LibraryContent(
                 LoadingState(label = stringResource(R.string.library_scanning))
             } else if (s.total == 0) {
                 MessageState(
-                    icon = Icons.Rounded.GridView,
+                    icon = AppIcons.GridView,
                     title = stringResource(R.string.library_empty_title),
                     body = stringResource(R.string.library_empty_body),
                 )
             } else {
                 MessageState(
-                    icon = Icons.Rounded.FilterAltOff,
+                    icon = AppIcons.FilterAltOff,
                     title = stringResource(R.string.library_no_match_title),
                     body = stringResource(R.string.library_no_match_body),
                     primaryLabel = stringResource(R.string.library_clear_filters),
@@ -430,7 +413,7 @@ private fun SelectionHeader(count: Int, allSelected: Boolean, onSelectAll: (Bool
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onDone) {
-            Icon(Icons.Rounded.Clear, stringResource(R.string.select_done), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+            Icon(AppIcons.Clear, stringResource(R.string.select_done), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
         }
         Text(
             if (count == 0) stringResource(R.string.select_title) else pluralStringResource(R.plurals.select_count, count, count),
@@ -475,15 +458,15 @@ private fun SelectionBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val slot = Modifier.weight(1f)
-        SelectAction(Icons.Rounded.PlayArrow, stringResource(R.string.select_play), enabled, slot) { onPlay(videos) }
-        SelectAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.select_queue), enabled, slot) {
+        SelectAction(AppIcons.PlayArrow, stringResource(R.string.select_play), enabled, slot) { onPlay(videos) }
+        SelectAction(AppIcons.PlaylistAdd, stringResource(R.string.select_queue), enabled, slot) {
             handlers?.addAllToQueue?.invoke(videos); onDone()
         }
         SelectAction(
-            if (allFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            if (allFavorite) AppIcons.Favorite else AppIcons.FavoriteBorder,
             stringResource(if (allFavorite) R.string.select_unfavorite else R.string.select_favorite), enabled, slot,
         ) { handlers?.setFavoriteAll?.invoke(videos, !allFavorite); onDone() }
-        SelectAction(Icons.Rounded.Share, stringResource(R.string.cd_share), enabled, slot) {
+        SelectAction(AppIcons.Share, stringResource(R.string.cd_share), enabled, slot) {
             val send = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE).apply {
                 type = "video/*"
                 putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, ArrayList(videos.map { it.uri }))
@@ -492,7 +475,7 @@ private fun SelectionBar(
             context.startActivity(android.content.Intent.createChooser(send, context.getString(R.string.select_share_title)))
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            SelectAction(Icons.Rounded.Delete, stringResource(R.string.action_delete), enabled, slot, tint = p.danger) {
+            SelectAction(AppIcons.Delete, stringResource(R.string.action_delete), enabled, slot, tint = p.danger) {
                 val request = android.provider.MediaStore.createTrashRequest(context.contentResolver, videos.map { it.uri }, true)
                 trash.launch(androidx.activity.result.IntentSenderRequest.Builder(request.intentSender).build())
             }

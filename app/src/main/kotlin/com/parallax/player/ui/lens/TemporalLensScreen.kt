@@ -1,5 +1,6 @@
 package com.parallax.player.ui.lens
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,16 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -95,13 +86,13 @@ fun TemporalLensScreen(
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.lens_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
         when (val s = state) {
             LensUiState.Loading -> LoadingState()
             LensUiState.Missing -> MessageState(
-                icon = Icons.Rounded.VisibilityOff,
+                icon = AppIcons.VisibilityOff,
                 title = stringResource(R.string.details_missing_title),
                 body = stringResource(R.string.details_missing_body),
                 primaryLabel = stringResource(R.string.action_back),
@@ -170,7 +161,7 @@ private fun AnalysisPrompt(title: String, body: String, action: String, onAction
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(Icons.Rounded.Insights, null, tint = p.accent)
+        Icon(AppIcons.Insights, null, tint = p.accent)
         Text(title, style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
         Button(onClick = onAction) { Text(action) }
@@ -264,7 +255,7 @@ private fun Timeline(v: LibraryVideo, layers: LensLayers, s: LensUiState.Ready, 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(Formatters.duration(scrubMs), style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
                 Button(onClick = { vm.playFrom(v, scrubMs); onOpenPlayer() }) {
-                    Icon(Icons.Rounded.PlayArrow, null)
+                    Icon(AppIcons.PlayArrow, null)
                     Text(stringResource(R.string.lens_play_from_here), Modifier.padding(start = 6.dp))
                 }
             }
@@ -306,14 +297,14 @@ private fun SceneDeck(v: LibraryVideo, deck: List<DeckScene>, vm: LensViewModel,
     Text(stringResource(R.string.deck_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { vm.playDeck(v, deck); onOpenPlayer() }, enabled = deck.any { !it.hidden }) {
-            Icon(Icons.Rounded.PlayArrow, null)
+            Icon(AppIcons.PlayArrow, null)
             Text(stringResource(R.string.deck_play), Modifier.padding(start = 6.dp))
         }
         OutlinedButton(onClick = vm::resetDeck) { Text(stringResource(R.string.deck_reset)) }
     }
     var addingToPlaylist by remember { mutableStateOf(false) }
     TextButton(onClick = { addingToPlaylist = true }, enabled = deck.any { !it.hidden }) {
-        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null)
+        Icon(AppIcons.PlaylistAdd, null)
         Text(stringResource(R.string.deck_add_to_playlist), Modifier.padding(start = 6.dp))
     }
     if (addingToPlaylist) {
@@ -344,17 +335,17 @@ private fun SceneDeck(v: LibraryVideo, deck: List<DeckScene>, vm: LensViewModel,
                 if (d.hidden) Text(stringResource(R.string.deck_hidden), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
             }
             IconButton(onClick = { vm.move(deck, i, i - 1) }, enabled = i > 0, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Rounded.ArrowUpward, stringResource(R.string.cd_move_up), tint = p.textPrimary)
+                Icon(AppIcons.ArrowUpward, stringResource(R.string.cd_move_up), tint = p.textPrimary)
             }
             IconButton(onClick = { vm.move(deck, i, i + 1) }, enabled = i < deck.lastIndex, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.cd_move_down), tint = p.textPrimary)
+                Icon(AppIcons.ArrowDownward, stringResource(R.string.cd_move_down), tint = p.textPrimary)
             }
             IconButton(onClick = { tagging = d }, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.Label, stringResource(R.string.cd_tag_scene), tint = p.textPrimary)
+                Icon(AppIcons.Label, stringResource(R.string.cd_tag_scene), tint = p.textPrimary)
             }
             IconButton(onClick = { vm.toggleHidden(deck, d) }, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    if (d.hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                    if (d.hidden) AppIcons.Visibility else AppIcons.VisibilityOff,
                     stringResource(if (d.hidden) R.string.cd_show_scene else R.string.cd_hide_scene), tint = p.textPrimary,
                 )
             }

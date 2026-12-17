@@ -1,5 +1,6 @@
 package com.parallax.player.ui.space
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,19 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -137,11 +125,11 @@ fun SpaceScreen(
 
             Section(stringResource(R.string.space_playback))
             Group {
-                NavRow(stringResource(R.string.space_playback_settings), null, onOpenPlaybackSettings, Icons.Rounded.Tune)
-                NavRow(stringResource(R.string.dna_title), null, onOpenDna, Icons.Rounded.Fingerprint)
-                NavRow(stringResource(R.string.tm_title), null, onOpenTimeMachine, Icons.Rounded.History)
-                NavRow(stringResource(R.string.parallel_title), null, onOpenParallel, Icons.Rounded.Layers)
-                NavRow(stringResource(R.string.vault_title), null, onOpenVault, Icons.Rounded.Lock)
+                NavRow(stringResource(R.string.space_playback_settings), null, onOpenPlaybackSettings, AppIcons.Tune)
+                NavRow(stringResource(R.string.dna_title), null, onOpenDna, AppIcons.Fingerprint)
+                NavRow(stringResource(R.string.tm_title), null, onOpenTimeMachine, AppIcons.History)
+                NavRow(stringResource(R.string.parallel_title), null, onOpenParallel, AppIcons.Layers)
+                NavRow(stringResource(R.string.vault_title), null, onOpenVault, AppIcons.Lock)
             }
 
             Section(stringResource(R.string.space_library))
@@ -155,7 +143,7 @@ fun SpaceScreen(
                         ScanState.Idle -> stringResource(R.string.space_rescan_body)
                     },
                     onRescan,
-                    Icons.Rounded.Refresh,
+                    AppIcons.Refresh,
                 )
             }
             if (hidden.isNotEmpty()) {
@@ -171,14 +159,14 @@ fun SpaceScreen(
             Section(stringResource(R.string.space_privacy))
             Group {
                 Toggle(stringResource(R.string.setting_history), s.historyEnabled, stringResource(R.string.setting_history_body)) { v -> viewModel.update { it.copy(historyEnabled = v) } }
-                NavRow(stringResource(R.string.space_view_history), stringResource(R.string.space_view_history_body), onOpenHistory, Icons.Rounded.Schedule)
-                NavRow(stringResource(R.string.space_clear_history), stringResource(R.string.space_clear_history_body), { confirmClear = true }, Icons.Rounded.DeleteSweep)
+                NavRow(stringResource(R.string.space_view_history), stringResource(R.string.space_view_history_body), onOpenHistory, AppIcons.Schedule)
+                NavRow(stringResource(R.string.space_clear_history), stringResource(R.string.space_clear_history_body), { confirmClear = true }, AppIcons.DeleteSweep)
             }
             Text(stringResource(R.string.space_privacy_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
 
             Section(stringResource(R.string.space_device))
             Group {
-                NavRow(stringResource(R.string.space_capabilities), stringResource(R.string.space_capabilities_body), onOpenCapabilities, Icons.Rounded.PhoneAndroid)
+                NavRow(stringResource(R.string.space_capabilities), stringResource(R.string.space_capabilities_body), onOpenCapabilities, AppIcons.PhoneAndroid)
             }
 
             Section(stringResource(R.string.space_about))
@@ -244,7 +232,7 @@ private fun NavRow(title: String, body: String?, onClick: () -> Unit, icon: Imag
             Text(title, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary)
             if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
         }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = p.textSecondary)
+        Icon(AppIcons.KeyboardArrowRight, null, tint = p.textSecondary)
     }
 }
 
@@ -287,7 +275,7 @@ private fun ThemePicker(selected: String, onSelect: (String) -> Unit) {
                         .border(1.dp, p.textPrimary.copy(alpha = 0.10f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (on) Icon(Icons.Rounded.Check, null, tint = palette.textPrimary, modifier = Modifier.size(20.dp))
+                    if (on) Icon(AppIcons.Check, null, tint = palette.textPrimary, modifier = Modifier.size(20.dp))
                 }
                 Text(
                     palette.name, style = MaterialTheme.typography.labelLarge,
@@ -303,7 +291,7 @@ private fun SubPage(title: String, onBack: () -> Unit, content: @Composable Colu
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(title, style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
         content()
@@ -379,7 +367,7 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: SpaceViewModel = hiltViewModel(
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     SubPage(stringResource(R.string.space_view_history), onBack) {
         if (sessions.isEmpty()) {
-            MessageState(Icons.Rounded.History, stringResource(R.string.history_empty_title), stringResource(R.string.history_empty_body))
+            MessageState(AppIcons.History, stringResource(R.string.history_empty_title), stringResource(R.string.history_empty_body))
             return@SubPage
         }
         Text(

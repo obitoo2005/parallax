@@ -1,5 +1,6 @@
 package com.parallax.player.ui.player
 
+import com.parallax.player.ui.theme.AppIcons
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,10 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,7 +89,7 @@ fun TimeMicroscopePanel(
                     style = MaterialTheme.typography.bodySmall, color = p.accent,
                 )
             }
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.action_close), tint = Color.White) }
+            IconButton(onClick = onClose) { Icon(AppIcons.Close, stringResource(R.string.action_close), tint = Color.White) }
         }
         Text(
             stringResource(
@@ -132,10 +129,10 @@ fun TimeMicroscopePanel(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { center = TimeMicroscope.shift(level, center, -1, durationMs) }) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.cd_microscope_earlier), tint = Color.White)
+                Icon(AppIcons.KeyboardArrowLeft, stringResource(R.string.cd_microscope_earlier), tint = Color.White)
             }
             IconButton(onClick = { center = TimeMicroscope.shift(level, center, 1, durationMs) }) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_microscope_later), tint = Color.White)
+                Icon(AppIcons.KeyboardArrowRight, stringResource(R.string.cd_microscope_later), tint = Color.White)
             }
             TextButton(onClick = { index-- }, enabled = index > 0) { Text(stringResource(R.string.microscope_zoom_out)) }
             TextButton(onClick = { index++ }, enabled = index < levels.lastIndex) { Text(stringResource(R.string.microscope_zoom_in)) }

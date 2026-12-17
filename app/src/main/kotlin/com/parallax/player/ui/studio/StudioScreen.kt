@@ -1,5 +1,6 @@
 package com.parallax.player.ui.studio
 
+import com.parallax.player.ui.theme.AppIcons
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -21,12 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.GridOn
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +57,6 @@ import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
 import com.parallax.player.ui.components.LocalBottomInset
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 
 @Composable
 fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
@@ -79,14 +73,14 @@ fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
         }
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (state.video != null) viewModel.clearVideo() else viewModel.openTool(null) }, enabled = state.job !is JobState.Running) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
+                Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back))
             }
             Text(stringResource(tool.titleRes()), style = MaterialTheme.typography.titleLarge, color = LocalPalette.current.textPrimary)
         }
         val video = state.video
         if (video == null) {
             if (videos.isEmpty()) {
-                MessageState(Icons.Rounded.VideoLibrary, stringResource(R.string.studio_no_videos_title), stringResource(R.string.studio_no_videos_body))
+                MessageState(AppIcons.VideoLibrary, stringResource(R.string.studio_no_videos_title), stringResource(R.string.studio_no_videos_body))
             } else {
                 Text(stringResource(R.string.studio_pick_video), color = LocalPalette.current.textSecondary, modifier = Modifier.padding(horizontal = 20.dp))
                 LazyColumn(contentPadding = PaddingValues(bottom = LocalBottomInset.current + 16.dp)) {
@@ -127,7 +121,7 @@ private fun ToolList(onOpen: (StudioTool) -> Unit) {
                     Text(stringResource(t.titleRes()), style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
                     Text(stringResource(t.bodyRes()), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 2.dp))
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = p.textSecondary)
+                Icon(AppIcons.KeyboardArrowRight, null, tint = p.textSecondary)
             }
         }
         Text(
@@ -225,7 +219,7 @@ private fun StudioTool.bodyRes() = when (this) {
 }
 
 private fun StudioTool.icon(): ImageVector = when (this) {
-    StudioTool.TRIM -> Icons.Rounded.ContentCut
-    StudioTool.EXTRACT_AUDIO -> Icons.Rounded.MusicNote
-    StudioTool.CONTACT_SHEET -> Icons.Rounded.GridOn
+    StudioTool.TRIM -> AppIcons.ContentCut
+    StudioTool.EXTRACT_AUDIO -> AppIcons.MusicNote
+    StudioTool.CONTACT_SHEET -> AppIcons.GridOn
 }

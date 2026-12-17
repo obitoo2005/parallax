@@ -1,13 +1,12 @@
 package com.parallax.player.ui.components
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +43,7 @@ fun ScreenHeader(
         Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
             actions()
             IconButton(onClick = launch) {
-                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.cd_command_palette), tint = p.textPrimary)
+                Icon(AppIcons.Search, contentDescription = stringResource(R.string.cd_command_palette), tint = p.textPrimary)
             }
         }
     }

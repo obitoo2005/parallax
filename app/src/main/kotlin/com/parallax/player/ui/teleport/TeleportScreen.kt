@@ -1,5 +1,6 @@
 package com.parallax.player.ui.teleport
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +55,7 @@ fun TeleportScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: Tele
     var text by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.teleport_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -68,7 +65,7 @@ fun TeleportScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: Tele
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.teleport_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                leadingIcon = { Icon(AppIcons.Search, null) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { viewModel.search(text) }),
             )
@@ -85,19 +82,19 @@ fun TeleportScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: Tele
         }
         when (val r = result) {
             TeleportResult.Idle -> MessageState(
-                icon = Icons.Rounded.TravelExplore,
+                icon = AppIcons.TravelExplore,
                 title = stringResource(R.string.teleport_idle_title),
                 body = stringResource(R.string.teleport_idle_body),
             )
             TeleportResult.Searching -> LoadingState(label = stringResource(R.string.teleport_searching))
             is TeleportResult.Unsupported -> MessageState(
-                icon = Icons.Rounded.TravelExplore,
+                icon = AppIcons.TravelExplore,
                 title = stringResource(R.string.teleport_unsupported_title),
                 body = stringResource(R.string.teleport_unsupported_body, r.text),
             )
             is TeleportResult.Done -> if (r.hits.isEmpty()) {
                 MessageState(
-                    icon = Icons.Rounded.TravelExplore,
+                    icon = AppIcons.TravelExplore,
                     title = stringResource(R.string.teleport_empty_title),
                     body = stringResource(R.string.teleport_empty_body),
                 )

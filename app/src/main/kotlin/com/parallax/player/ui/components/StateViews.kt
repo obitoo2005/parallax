@@ -1,5 +1,6 @@
 package com.parallax.player.ui.components
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -77,7 +76,7 @@ fun MessageState(
 @Composable
 fun ErrorState(message: String, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     MessageState(
-        icon = Icons.Rounded.ErrorOutline,
+        icon = AppIcons.ErrorOutline,
         title = stringResource(R.string.state_error_title),
         body = message,
         primaryLabel = onRetry?.let { stringResource(R.string.action_retry) },

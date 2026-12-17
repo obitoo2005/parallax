@@ -1,5 +1,6 @@
 package com.parallax.player.ui.player
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -11,10 +12,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,14 +69,14 @@ internal fun ShadowControls(
                     style = MaterialTheme.typography.bodySmall, color = dim, modifier = Modifier.padding(end = 8.dp),
                 )
             }
-            IconButton(onClick = onSettings) { Icon(Icons.Rounded.Tune, stringResource(R.string.shadow_settings), tint = dim) }
+            IconButton(onClick = onSettings) { Icon(AppIcons.Tune, stringResource(R.string.shadow_settings), tint = dim) }
         }
         IconButton(
             onClick = onTogglePlay,
             modifier = Modifier.align(Alignment.Center).size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)),
         ) {
             Icon(
-                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (state.isPlaying) AppIcons.Pause else AppIcons.PlayArrow,
                 stringResource(if (state.isPlaying) R.string.cd_pause else R.string.cd_play),
                 tint = dim, modifier = Modifier.size(com.parallax.player.ui.theme.IconSizes.Hero),
             )

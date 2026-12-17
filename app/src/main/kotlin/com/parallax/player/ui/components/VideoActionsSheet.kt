@@ -1,5 +1,6 @@
 package com.parallax.player.ui.components
 
+import com.parallax.player.ui.theme.AppIcons
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
@@ -32,17 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -164,14 +154,14 @@ fun VideoActionsSheet(video: LibraryVideo?, onDismiss: () -> Unit, handlers: Vid
                     }
                 }
                 val favorite = v.state?.favorite == true
-                ActionRow(Icons.Outlined.PlayArrow, stringResource(R.string.sheet_play_next)) { handlers.playNext(v); onDismiss() }
-                ActionRow(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(R.string.sheet_add_queue)) { handlers.addToQueue(v); onDismiss() }
+                ActionRow(AppIcons.PlayArrow, stringResource(R.string.sheet_play_next)) { handlers.playNext(v); onDismiss() }
+                ActionRow(AppIcons.PlaylistAdd, stringResource(R.string.sheet_add_queue)) { handlers.addToQueue(v); onDismiss() }
                 ActionRow(
-                    if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                    if (favorite) AppIcons.Favorite else AppIcons.FavoriteBorder,
                     stringResource(if (favorite) R.string.sheet_remove_favorite else R.string.sheet_add_favorite),
                 ) { handlers.setFavorite(v, !favorite); onDismiss() }
-                ActionRow(Icons.Outlined.BookmarkBorder, stringResource(R.string.sheet_add_moment)) { handlers.addMoment(v); onDismiss() }
-                ActionRow(Icons.Outlined.Share, stringResource(R.string.cd_share)) {
+                ActionRow(AppIcons.BookmarkBorder, stringResource(R.string.sheet_add_moment)) { handlers.addMoment(v); onDismiss() }
+                ActionRow(AppIcons.Share, stringResource(R.string.cd_share)) {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = v.facts.mimeType ?: "video/*"
                         putExtra(Intent.EXTRA_STREAM, v.uri)
@@ -180,12 +170,12 @@ fun VideoActionsSheet(video: LibraryVideo?, onDismiss: () -> Unit, handlers: Vid
                     context.startActivity(Intent.createChooser(send, context.getString(R.string.share_title)))
                     onDismiss()
                 }
-                ActionRow(Icons.Outlined.Edit, stringResource(R.string.cd_rename)) { renaming = v; onDismiss() }
-                ActionRow(Icons.Outlined.Lock, stringResource(R.string.sheet_private_space)) { handlers.moveToPrivateSpace(v); onDismiss() }
-                ActionRow(Icons.Outlined.Info, stringResource(R.string.sheet_file_info)) { handlers.fileInfo(v); onDismiss() }
+                ActionRow(AppIcons.Edit, stringResource(R.string.cd_rename)) { renaming = v; onDismiss() }
+                ActionRow(AppIcons.Lock, stringResource(R.string.sheet_private_space)) { handlers.moveToPrivateSpace(v); onDismiss() }
+                ActionRow(AppIcons.Info, stringResource(R.string.sheet_file_info)) { handlers.fileInfo(v); onDismiss() }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = p.hairline)
-                    ActionRow(Icons.Outlined.Delete, stringResource(R.string.action_delete), tint = p.danger) {
+                    ActionRow(AppIcons.Delete, stringResource(R.string.action_delete), tint = p.danger) {
                         val request = MediaStore.createTrashRequest(context.contentResolver, listOf(v.uri), true)
                         trash.launch(IntentSenderRequest.Builder(request.intentSender).build())
                         onDismiss()

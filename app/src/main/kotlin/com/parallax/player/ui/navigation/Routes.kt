@@ -1,17 +1,7 @@
 package com.parallax.player.ui.navigation
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ContentCut
-import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Face
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.parallax.player.R
 import kotlinx.serialization.Serializable
@@ -43,9 +33,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class ParallelRoute(val firstVideoId: Long = -1L)
 
 enum class TopDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
-    DISCOVER(DiscoverRoute, R.string.nav_discover, Icons.Outlined.Home, Icons.Rounded.Home),
-    LIBRARY(LibraryRoute, R.string.nav_library, Icons.Outlined.VideoLibrary, Icons.Rounded.VideoLibrary),
-    MOMENTS(MomentsRoute, R.string.nav_moments, Icons.Outlined.BookmarkBorder, Icons.Rounded.Bookmark),
-    STUDIO(StudioRoute, R.string.nav_studio, Icons.Outlined.ContentCut, Icons.Rounded.ContentCut),
-    SPACE(SpaceRoute, R.string.nav_space, Icons.Outlined.Face, Icons.Rounded.Face),
+    DISCOVER(DiscoverRoute, R.string.nav_discover, AppIcons.Home, AppIcons.HomeFill),
+    LIBRARY(LibraryRoute, R.string.nav_library, AppIcons.VideoLibrary, AppIcons.VideoLibraryFill),
+    MOMENTS(MomentsRoute, R.string.nav_moments, AppIcons.BookmarkBorder, AppIcons.Bookmark),
+    STUDIO(StudioRoute, R.string.nav_studio, AppIcons.ContentCut, AppIcons.ContentCutFill),
+    SPACE(SpaceRoute, R.string.nav_space, AppIcons.Face, AppIcons.FaceFill),
 }

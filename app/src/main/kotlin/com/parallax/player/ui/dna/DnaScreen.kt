@@ -1,5 +1,6 @@
 package com.parallax.player.ui.dna
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,11 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -62,14 +58,14 @@ fun DnaScreen(onBack: () -> Unit, viewModel: DnaViewModel = hiltViewModel()) {
     var editing by remember { mutableStateOf<DnaRuleEntity?>(null) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.dna_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
-            IconButton(onClick = { editing = newRule() }) { Icon(Icons.Rounded.Add, stringResource(R.string.dna_add), tint = p.textPrimary) }
+            IconButton(onClick = { editing = newRule() }) { Icon(AppIcons.Add, stringResource(R.string.dna_add), tint = p.textPrimary) }
         }
         when {
             !state.loaded -> LoadingState()
             state.rows.isEmpty() -> MessageState(
-                icon = Icons.Rounded.Tune,
+                icon = AppIcons.Tune,
                 title = stringResource(R.string.dna_empty_title),
                 body = stringResource(R.string.dna_empty_body),
                 primaryLabel = stringResource(R.string.dna_add),
@@ -91,7 +87,7 @@ fun DnaScreen(onBack: () -> Unit, viewModel: DnaViewModel = hiltViewModel()) {
                             )
                         }
                         Switch(checked = row.entity.enabled, onCheckedChange = { viewModel.setEnabled(row.entity, it) })
-                        IconButton(onClick = { viewModel.delete(row.entity) }) { Icon(Icons.Rounded.Delete, stringResource(R.string.dna_delete), tint = p.textPrimary) }
+                        IconButton(onClick = { viewModel.delete(row.entity) }) { Icon(AppIcons.Delete, stringResource(R.string.dna_delete), tint = p.textPrimary) }
                     }
                 }
             }

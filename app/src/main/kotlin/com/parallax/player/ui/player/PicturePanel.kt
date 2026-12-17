@@ -1,5 +1,6 @@
 package com.parallax.player.ui.player
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,9 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -107,7 +105,7 @@ internal fun ColumnScope.PicturePanel(state: PlaybackUiState, vm: PlayerViewMode
                     label = { Text(preset.name) },
                     trailingIcon = {
                         Icon(
-                            Icons.Rounded.Close,
+                            AppIcons.Close,
                             stringResource(R.string.picture_preset_delete, preset.name),
                             Modifier.size(18.dp).pointerInput(preset.name) { detectTapGestures { vm.deletePicturePreset(preset.name) } },
                         )
@@ -195,7 +193,7 @@ private fun AdjustSlider(
         Text("$label  ${format(v)}", style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.weight(1f))
         if (v != neutral) {
             IconButton(onClick = { v = neutral; controller.setPicture(build(neutral)) }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Rounded.RestartAlt, stringResource(R.string.picture_reset_one, label), tint = p.textSecondary, modifier = Modifier.size(18.dp))
+                Icon(AppIcons.RestartAlt, stringResource(R.string.picture_reset_one, label), tint = p.textSecondary, modifier = Modifier.size(18.dp))
             }
         }
     }

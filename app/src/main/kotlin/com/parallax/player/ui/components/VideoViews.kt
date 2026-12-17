@@ -1,5 +1,6 @@
 package com.parallax.player.ui.components
 
+import com.parallax.player.ui.theme.AppIcons
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -7,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,10 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.HdrOn
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -157,7 +154,7 @@ fun VideoCard(
             }
             if (video.facts.favorite) {
                 Icon(
-                    Icons.Rounded.Star, null, tint = p.accent,
+                    AppIcons.Star, null, tint = p.accent,
                     modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).size(16.dp),
                 )
             }
@@ -169,7 +166,7 @@ fun VideoCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.MoreVert, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(AppIcons.MoreVert, null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -237,12 +234,12 @@ fun VideoRow(
             ).joinToString(" • ")
             Text(meta, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         }
-        if (video.facts.favorite) Icon(Icons.Rounded.Favorite, null, tint = p.textPrimary, modifier = Modifier.size(14.dp))
+        if (video.facts.favorite) Icon(AppIcons.Favorite, null, tint = p.textPrimary, modifier = Modifier.size(14.dp))
         if (selected != null) {
             SelectionMark(selected, Modifier.padding(horizontal = 14.dp))
         } else if (onMore != null) {
             IconButton(onClick = onMore) {
-                Icon(Icons.Rounded.MoreVert, stringResource(R.string.sheet_more), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                Icon(AppIcons.MoreVert, stringResource(R.string.sheet_more), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
             }
         }
     }
@@ -275,6 +272,6 @@ fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Icon(Icons.Rounded.Check, null, tint = p.onAccent, modifier = Modifier.size(16.dp))
+        if (selected) Icon(AppIcons.Check, null, tint = p.onAccent, modifier = Modifier.size(16.dp))
     }
 }

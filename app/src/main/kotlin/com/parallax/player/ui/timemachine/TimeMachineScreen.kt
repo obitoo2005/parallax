@@ -1,5 +1,6 @@
 package com.parallax.player.ui.timemachine
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,10 +88,10 @@ fun TimeMachineScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: T
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Text(stringResource(R.string.tm_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary, modifier = Modifier.weight(1f))
             IconButton(onClick = viewModel::saveNow, enabled = playback.hasMedia) {
-                Icon(Icons.Rounded.BookmarkAdd, stringResource(R.string.tm_save), tint = if (playback.hasMedia) p.textPrimary else p.textSecondary)
+                Icon(AppIcons.BookmarkAdd, stringResource(R.string.tm_save), tint = if (playback.hasMedia) p.textPrimary else p.textSecondary)
             }
         }
         Text(stringResource(R.string.tm_body), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(horizontal = 16.dp))
@@ -103,7 +99,7 @@ fun TimeMachineScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: T
         val list = rows
         when {
             list == null -> LoadingState()
-            list.isEmpty() -> MessageState(Icons.Rounded.History, stringResource(R.string.tm_empty_title), stringResource(R.string.tm_empty_body))
+            list.isEmpty() -> MessageState(AppIcons.History, stringResource(R.string.tm_empty_title), stringResource(R.string.tm_empty_body))
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(list, key = { it.entity.id }) { row ->
                     val e = row.entity
@@ -124,7 +120,7 @@ fun TimeMachineScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: T
                                 style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
                             )
                         }
-                        IconButton(onClick = { viewModel.delete(e.id) }) { Icon(Icons.Rounded.Delete, stringResource(R.string.tm_delete), tint = p.textPrimary) }
+                        IconButton(onClick = { viewModel.delete(e.id) }) { Icon(AppIcons.Delete, stringResource(R.string.tm_delete), tint = p.textPrimary) }
                     }
                 }
             }

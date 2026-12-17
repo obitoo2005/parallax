@@ -1,5 +1,6 @@
 package com.parallax.player.ui.discover
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -8,9 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +21,6 @@ import com.parallax.player.ui.components.OverlayCircleButton
 import com.parallax.player.ui.components.PillChip
 import com.parallax.player.ui.theme.IconSizes
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +40,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,10 +97,10 @@ fun DiscoverScreen(
                 modifier = Modifier.padding(start = 8.dp).weight(1f),
             )
             IconButton(onClick = launchSearch) {
-                Icon(Icons.Rounded.Search, stringResource(R.string.cd_command_palette), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                Icon(AppIcons.Search, stringResource(R.string.cd_command_palette), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
             }
             IconButton(onClick = onOpenTeleport) {
-                Icon(Icons.Rounded.TravelExplore, stringResource(R.string.teleport_title), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                Icon(AppIcons.TravelExplore, stringResource(R.string.teleport_title), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
             }
         }
         when (val s = state) {
@@ -119,7 +113,7 @@ fun DiscoverScreen(
                 Column {
                     if (s.partial) PartialAccessBanner()
                     MessageState(
-                        icon = Icons.Rounded.Movie,
+                        icon = AppIcons.Movie,
                         title = stringResource(R.string.discover_empty_title),
                         body = stringResource(R.string.discover_empty_body),
                         primaryLabel = stringResource(R.string.access_open_file),
@@ -167,7 +161,7 @@ private fun DiscoverContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(row.kind.titleRes()), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                    Icon(AppIcons.KeyboardArrowRight, null, tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
                 }
                 Spacer(Modifier.height(8.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -239,7 +233,7 @@ private fun Hero(video: LibraryVideo, onPlay: () -> Unit, onMore: () -> Unit) {
         VideoThumbnail(video.uri, video.posterFrameMs(), Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
         OverlayCircleButton(
-            Icons.Rounded.PlayArrow, stringResource(R.string.action_play), size = 64.dp, iconSize = 34.dp,
+            AppIcons.PlayArrow, stringResource(R.string.action_play), size = 64.dp, iconSize = 34.dp,
             onClick = onPlay, modifier = Modifier.align(Alignment.Center),
         )
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 12.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
@@ -260,7 +254,7 @@ private fun Hero(video: LibraryVideo, onPlay: () -> Unit, onMore: () -> Unit) {
                     }
                 }
             }
-            OverlayCircleButton(Icons.Rounded.MoreHoriz, stringResource(R.string.sheet_more), size = 32.dp, iconSize = 18.dp, onClick = onMore)
+            OverlayCircleButton(AppIcons.MoreHoriz, stringResource(R.string.sheet_more), size = 32.dp, iconSize = 18.dp, onClick = onMore)
         }
     }
 }
@@ -277,7 +271,7 @@ private fun Tile(video: LibraryVideo, onClick: () -> Unit, onMore: () -> Unit) {
     ) {
         VideoThumbnail(video.uri, video.posterFrameMs(), Modifier.fillMaxSize())
         OverlayCircleButton(
-            Icons.Rounded.MoreHoriz, stringResource(R.string.sheet_more), size = 24.dp, iconSize = 14.dp,
+            AppIcons.MoreHoriz, stringResource(R.string.sheet_more), size = 24.dp, iconSize = 14.dp,
             onClick = onMore, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
         )
         video.facts.durationMs?.let {

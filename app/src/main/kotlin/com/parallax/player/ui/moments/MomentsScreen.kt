@@ -1,5 +1,6 @@
 package com.parallax.player.ui.moments
 
+import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -18,9 +19,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -68,7 +66,7 @@ fun MomentsScreen(onOpenPlayer: () -> Unit, viewModel: MomentsViewModel = hiltVi
         when (val s = state) {
             MomentsUiState.Loading -> LoadingState()
             MomentsUiState.Empty -> MessageState(
-                icon = Icons.Rounded.Bookmarks,
+                icon = AppIcons.Bookmarks,
                 title = stringResource(R.string.moments_empty_title),
                 body = stringResource(R.string.moments_empty_body),
             )
@@ -80,7 +78,7 @@ fun MomentsScreen(onOpenPlayer: () -> Unit, viewModel: MomentsViewModel = hiltVi
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 if (s.moments.isEmpty()) {
-                    MessageState(Icons.Rounded.SearchOff, stringResource(R.string.moments_no_match_title), stringResource(R.string.moments_no_match_body))
+                    MessageState(AppIcons.SearchOff, stringResource(R.string.moments_no_match_title), stringResource(R.string.moments_no_match_body))
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(180.dp),

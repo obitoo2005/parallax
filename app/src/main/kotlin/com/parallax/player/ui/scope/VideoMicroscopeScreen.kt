@@ -1,5 +1,6 @@
 package com.parallax.player.ui.scope
 
+import com.parallax.player.ui.theme.AppIcons
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -25,15 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.East
-import androidx.compose.material.icons.rounded.North
-import androidx.compose.material.icons.rounded.South
-import androidx.compose.material.icons.rounded.West
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -98,7 +90,7 @@ fun VideoMicroscopeScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
+            IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, stringResource(R.string.cd_back), tint = p.textPrimary) }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.scope_title), style = MaterialTheme.typography.titleLarge, color = p.textPrimary)
                 (state as? ScopeState.Ready)?.frame?.let { f ->
@@ -109,13 +101,13 @@ fun VideoMicroscopeScreen(
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = p.accent)
             }
             val ready = state is ScopeState.Ready
-            IconButton(onClick = { viewModel.step(-1) }, enabled = ready) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.parallel_frame_back), tint = p.textPrimary) }
-            IconButton(onClick = { viewModel.step(1) }, enabled = ready) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.parallel_frame_forward), tint = p.textPrimary) }
+            IconButton(onClick = { viewModel.step(-1) }, enabled = ready) { Icon(AppIcons.SkipPrevious, stringResource(R.string.parallel_frame_back), tint = p.textPrimary) }
+            IconButton(onClick = { viewModel.step(1) }, enabled = ready) { Icon(AppIcons.SkipNext, stringResource(R.string.parallel_frame_forward), tint = p.textPrimary) }
         }
         when (val s = state) {
             ScopeState.Loading -> LoadingState(label = stringResource(R.string.scope_loading))
             is ScopeState.Failed -> MessageState(
-                icon = Icons.Rounded.VideocamOff,
+                icon = AppIcons.VideocamOff,
                 title = stringResource(R.string.scope_failed_title),
                 body = s.message ?: stringResource(R.string.scope_failed_body),
                 primaryLabel = stringResource(R.string.action_retry),
@@ -222,10 +214,10 @@ private fun Workspace(frame: ScopeFrame) {
         sample?.let { s -> Readout(s) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.scope_move_point), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.weight(1f))
-            IconButton(onClick = { px = (px - 1).coerceAtLeast(0) }) { Icon(Icons.Rounded.West, stringResource(R.string.scope_move_left), tint = p.textPrimary) }
-            IconButton(onClick = { py = (py - 1).coerceAtLeast(0) }) { Icon(Icons.Rounded.North, stringResource(R.string.scope_move_up), tint = p.textPrimary) }
-            IconButton(onClick = { py = (py + 1).coerceAtMost(frame.height - 1) }) { Icon(Icons.Rounded.South, stringResource(R.string.scope_move_down), tint = p.textPrimary) }
-            IconButton(onClick = { px = (px + 1).coerceAtMost(frame.width - 1) }) { Icon(Icons.Rounded.East, stringResource(R.string.scope_move_right), tint = p.textPrimary) }
+            IconButton(onClick = { px = (px - 1).coerceAtLeast(0) }) { Icon(AppIcons.West, stringResource(R.string.scope_move_left), tint = p.textPrimary) }
+            IconButton(onClick = { py = (py - 1).coerceAtLeast(0) }) { Icon(AppIcons.North, stringResource(R.string.scope_move_up), tint = p.textPrimary) }
+            IconButton(onClick = { py = (py + 1).coerceAtMost(frame.height - 1) }) { Icon(AppIcons.South, stringResource(R.string.scope_move_down), tint = p.textPrimary) }
+            IconButton(onClick = { px = (px + 1).coerceAtMost(frame.width - 1) }) { Icon(AppIcons.East, stringResource(R.string.scope_move_right), tint = p.textPrimary) }
         }
 
         ChipRow(stringResource(R.string.scope_scopes), listOf(ScopeMode.HISTOGRAM to R.string.scope_histogram, ScopeMode.WAVEFORM to R.string.scope_waveform, ScopeMode.OFF to R.string.scope_off), scope) { scope = it }
