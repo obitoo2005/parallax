@@ -53,7 +53,8 @@ class AppViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val library: LibraryRepository,
     private val settingsRepository: SettingsRepository,
-    private val controller: PlayerController,
+    /** Shared with the mini player, which shows the playing video live. */
+    val controller: PlayerController,
     private val requests: UiRequests,
     private val moments: com.parallax.player.data.repo.MomentsRepository,
 ) : ViewModel() {

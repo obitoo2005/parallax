@@ -34,12 +34,15 @@ fun VideoSurface(
                 update = { tv -> controller.player.setVideoTextureView(tv) },
             )
             DisposableEffect(Unit) {
-                controller.frameGrabber = { ref.view?.takeIf { it.isAvailable }?.getBitmap() }
+                val grab: () -> android.graphics.Bitmap? = { ref.view?.takeIf { it.isAvailable }?.getBitmap() }
                 // A tiny copy scaled on the GPU: copying the full picture every second stalled playback.
-                controller.tinyFrameGrabber = { w, h -> ref.view?.takeIf { it.isAvailable }?.getBitmap(w, h) }
+                val tiny: (Int, Int) -> android.graphics.Bitmap? = { w, h -> ref.view?.takeIf { it.isAvailable }?.getBitmap(w, h) }
+                controller.frameGrabber = grab
+                controller.tinyFrameGrabber = tiny
                 onDispose {
-                    controller.frameGrabber = null
-                    controller.tinyFrameGrabber = null
+                    // Only clear what this surface set: the mini player and the full player hand over to each other.
+                    if (controller.frameGrabber === grab) controller.frameGrabber = null
+                    if (controller.tinyFrameGrabber === tiny) controller.tinyFrameGrabber = null
                     ref.view?.let { controller.player.clearVideoTextureView(it) }
                     onTextureView(null)
                 }

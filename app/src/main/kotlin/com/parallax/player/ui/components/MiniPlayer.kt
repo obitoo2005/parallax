@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +47,7 @@ fun MiniPlayer(
     onNext: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    video: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -66,8 +68,15 @@ fun MiniPlayer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.padding(start = 8.dp).width(72.dp).height(44.dp).clip(RoundedCornerShape(12.dp))) {
-            // One frame per minute of the video, so the picture isn't decoded again on every tick.
+            // The playing video itself, live, cropped to fill the little frame. Before the first frame
+            // arrives (and for files with no picture) a still from the file shows instead.
             state.uri?.let { VideoThumbnail(it, state.positionMs / 60_000 * 60_000, Modifier.fillMaxHeight().fillMaxWidth()) }
+            if (video != null && state.uri != null) {
+                val ratio = state.aspectRatio.takeIf { it > 0f } ?: (16f / 9f)
+                val frame = 72f / 44f
+                val size = if (ratio > frame) Modifier.requiredSize((44 * ratio).dp, 44.dp) else Modifier.requiredSize(72.dp, (72 / ratio).dp)
+                video(Modifier.align(Alignment.Center).then(size))
+            }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
             Text(state.title, style = MaterialTheme.typography.titleSmall, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

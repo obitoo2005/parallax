@@ -409,6 +409,13 @@ private fun AppShell(appViewModel: AppViewModel) {
                                     onToggle = appViewModel::togglePlay,
                                     onNext = appViewModel::next,
                                     onClose = appViewModel::closePlayback,
+                                    video = { m ->
+                                        com.parallax.player.ui.player.VideoSurface(
+                                            controller = appViewModel.controller,
+                                            kind = com.parallax.player.data.settings.VideoSurfaceKind.TEXTURE,
+                                            modifier = m,
+                                        )
+                                    },
                                 )
                             }
                             if (!wide && !onPlayer && currentTop != null) {
