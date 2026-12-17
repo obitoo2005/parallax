@@ -48,6 +48,17 @@ adb shell monkey -p "$PKG" --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 \
   --throttle 120 -s 1234 -v 2500 > monkey.txt 2>&1 || true
 adb logcat -d > logcat.txt
 
+# Small copies of the screenshots in the log, so they can be checked without the artifact.
+for f in shots/*.png; do
+  [ -s "$f" ] || continue
+  if command -v convert >/dev/null 2>&1; then
+    convert "$f" -resize 360x -quality 62 "${f%.png}.jpg" 2>/dev/null || continue
+    echo "SHOT-BEGIN $(basename "${f%.png}")"
+    base64 -w 0 "${f%.png}.jpg"; echo
+    echo "SHOT-END"
+  fi
+done
+
 failed=0
 if grep -q "// CRASH: $PKG" monkey.txt || grep -A2 "FATAL EXCEPTION" logcat.txt | grep -q "Process: $PKG"; then
   echo "::error::The app crashed on the emulator"
