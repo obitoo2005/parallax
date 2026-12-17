@@ -111,6 +111,7 @@ import com.parallax.player.ui.theme.Palettes
 import com.parallax.player.ui.theme.backdropSource
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.fillMaxWidth
 
 @Composable
@@ -392,7 +393,9 @@ private fun AppShell(appViewModel: AppViewModel) {
                     }
                 }
                 CompositionLocalProvider(com.parallax.player.ui.theme.LocalBackdrop provides backdrop) {
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                    // The actions sheet is see-through glass, so the bar and mini player fade out under it.
+                    val barAlpha by androidx.compose.animation.core.animateFloatAsState(if (sheetVideo != null) 0f else 1f, label = "barAlpha")
+                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { alpha = barAlpha }) {
                         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
                         Column(Modifier.fillMaxWidth().onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }) {
                             if (!onPlayer && hasMedia) {
