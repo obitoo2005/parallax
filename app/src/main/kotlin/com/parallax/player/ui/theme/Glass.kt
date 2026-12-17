@@ -116,9 +116,11 @@ fun Modifier.glassSurface(
             }
             val bezelPx = minOf(18.dp.toPx(), minOf(size.width, size.height) / 2f)
             val pad = (blurPx * 2 + 2).toInt()
+            val glassW = size.width
+            val glassH = size.height
             val blurLayer = if (canBlur && Build.VERSION.SDK_INT >= 31) obtainGraphicsLayer().apply {
                 renderEffect = liquidEffect(
-                    w = size.width, h = size.height, pad = pad.toFloat(), radius = radius,
+                    w = glassW, h = glassH, pad = pad.toFloat(), radius = radius,
                     blurPx = blurPx, bezelPx = bezelPx, refractPx = bezelPx * 0.9f, saturation = 1.55f,
                 )
             } else null
