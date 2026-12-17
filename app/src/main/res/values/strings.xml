@@ -1172,4 +1172,6 @@
     <string name="studio_footer">Last Player Studio · Non-destructive editing</string>
     <string name="cd_picture">Picture settings</string>
     <string name="player_speed_label">%1$sx</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_options">Library options</string>
 </resources>

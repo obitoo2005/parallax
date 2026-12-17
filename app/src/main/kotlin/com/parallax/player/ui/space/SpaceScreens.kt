@@ -200,7 +200,7 @@ fun SpaceScreen(
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, softWrap = false)
         Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.6f), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }

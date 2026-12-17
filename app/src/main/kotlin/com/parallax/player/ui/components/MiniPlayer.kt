@@ -69,11 +69,11 @@ fun MiniPlayer(
             .height(60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(96.dp).fillMaxHeight()) {
+        Box(Modifier.padding(start = 8.dp).width(72.dp).height(44.dp).clip(RoundedCornerShape(12.dp))) {
             // One frame per minute of the video, so the picture isn't decoded again on every tick.
             state.uri?.let { VideoThumbnail(it, state.positionMs / 60_000 * 60_000, Modifier.fillMaxHeight().fillMaxWidth()) }
         }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
             Text(state.title, style = MaterialTheme.typography.titleSmall, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             MiniTime(progress, if (state.hasDuration) state.durationMs else null)
         }
@@ -101,6 +101,7 @@ private fun MiniTime(progress: StateFlow<PlaybackProgress>, durationMs: Long?) {
     val prog by progress.collectAsStateWithLifecycle()
     Text(
         "${Formatters.duration(prog.positionMs)} / ${Formatters.duration(durationMs)}",
-        style = HudNumerals, color = LocalPalette.current.textSecondary,
+        style = MaterialTheme.typography.labelMedium, color = LocalPalette.current.textSecondary,
+        maxLines = 1, softWrap = false,
     )
 }

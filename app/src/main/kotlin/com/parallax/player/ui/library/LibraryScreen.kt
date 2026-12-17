@@ -121,7 +121,7 @@ fun LibraryScreen(
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.sheet_more), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.library_options), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
                     }
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
@@ -213,7 +213,7 @@ private fun LibraryContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                PillChip(stringResource(R.string.discover_view_all), selected = s.query.filter.activeCount == 0, onClick = vm::clearFilters)
+                PillChip(stringResource(R.string.library_filter_all), selected = s.query.filter.activeCount == 0, onClick = vm::clearFilters)
             }
             items(QuickFilter.entries.toList()) { f ->
                 PillChip(stringResource(f.labelRes()), selected = f in s.active, onClick = { vm.toggle(f) })
