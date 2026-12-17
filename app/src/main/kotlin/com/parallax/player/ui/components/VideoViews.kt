@@ -3,6 +3,12 @@ package com.parallax.player.ui.components
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,11 +111,14 @@ fun VideoCard(
     width: Dp? = null,
     aspect: Float = 16f / 9f,
     showMeta: Boolean = true,
+    selected: Boolean? = null,
+    onMore: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val base = if (width != null) modifier.width(width) else modifier
     val duration = video.facts.durationMs ?: 0L
     var scrub by remember(video.id) { mutableStateOf<Float?>(null) }
+    val moreLabel = stringResource(R.string.sheet_more)
     Column(base) {
         Box(
             Modifier
@@ -151,6 +160,21 @@ fun VideoCard(
                     Icons.Rounded.Star, null, tint = p.accent,
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp),
                 )
+            }            if (onMore != null && selected == null) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .clickable(onClick = onMore)
+                        .semantics { contentDescription = moreLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.MoreVert, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            if (selected != null) {
+                if (selected) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
+                SelectionMark(selected, Modifier.align(Alignment.TopStart).padding(7.dp))
             }
         }
         if (showMeta) Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
@@ -182,12 +206,14 @@ fun VideoRow(
     compact: Boolean,
     modifier: Modifier = Modifier,
     onMore: (() -> Unit)? = null,
+    selected: Boolean? = null,
 ) {
     val p = LocalPalette.current
     Row(
         modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .then(if (selected != null) Modifier.semantics { this.selected = (selected == true) } else Modifier)
             .padding(start = 16.dp, end = 4.dp, top = if (compact) 6.dp else 7.dp, bottom = if (compact) 6.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -211,7 +237,9 @@ fun VideoRow(
             Text(meta, style = MaterialTheme.typography.bodySmall, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         }
         if (video.facts.favorite) Icon(Icons.Rounded.Favorite, null, tint = p.textPrimary, modifier = Modifier.size(14.dp))
-        if (onMore != null) {
+        if (selected != null) {
+            SelectionMark(selected, Modifier.padding(horizontal = 14.dp))
+        } else if (onMore != null) {
             IconButton(onClick = onMore) {
                 Icon(Icons.Rounded.MoreVert, stringResource(R.string.sheet_more), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
             }
@@ -228,5 +256,24 @@ fun SectionHeader(title: String, subtitle: String?, modifier: Modifier = Modifie
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
         }
         trailing?.invoke()
+    }
+}
+
+/** The round tick shown on each video while picking several. */
+@Composable
+fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Box(
+        modifier
+            .size(24.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(if (selected) p.accent else Color.Black.copy(alpha = 0.25f))
+            .then(
+                if (selected) Modifier
+                else Modifier.border(1.5.dp, Color.White, androidx.compose.foundation.shape.CircleShape),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Icon(Icons.Rounded.Check, null, tint = p.onAccent, modifier = Modifier.size(16.dp))
     }
 }

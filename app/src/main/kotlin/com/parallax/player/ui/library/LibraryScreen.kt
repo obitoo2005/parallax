@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.FilterAltOff
 import androidx.compose.material.icons.rounded.GridView
@@ -77,6 +78,16 @@ import com.parallax.player.ui.components.VideoRow
 import com.parallax.player.ui.components.VideoThumbnail
 import com.parallax.player.ui.components.posterFrameMs
 import com.parallax.player.ui.theme.LocalPalette
+import com.parallax.player.ui.theme.liquidPress
+import com.parallax.player.ui.theme.glassSurface
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 
 @Composable
 fun LibraryScreen(
@@ -92,9 +103,27 @@ fun LibraryScreen(
     var sortOpen by remember { mutableStateOf(false) }
     var layoutOpen by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
+    // Picking several videos: a long press starts it, taps then tick and untick.
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
+    val readyNow = state as? LibraryUiState.Ready
+    // Videos that left the library (deleted, filtered out) drop out of the selection.
+    val selectedVideos = remember(readyNow?.videos, selectedIds) {
+        readyNow?.videos.orEmpty().filter { it.id in selectedIds }
+    }
+    val endSelection = { selecting = false; selectedIds = emptySet() }
+    if (selecting) androidx.activity.compose.BackHandler(onBack = endSelection)
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         val ready = state as? LibraryUiState.Ready
-        Row(
+        if (selecting && ready != null) {
+            SelectionHeader(
+                count = selectedVideos.size,
+                allSelected = selectedVideos.size == ready.videos.size && ready.videos.isNotEmpty(),
+                onSelectAll = { all -> selectedIds = if (all) ready.videos.map { it.id }.toSet() else emptySet() },
+                onDone = endSelection,
+            )
+        } else Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -124,6 +153,11 @@ fun LibraryScreen(
                         Icon(Icons.Rounded.MoreVert, stringResource(R.string.library_options), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
                     }
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.library_select)) },
+                            leadingIcon = { Icon(Icons.Rounded.CheckCircleOutline, null) },
+                            onClick = { menuOpen = false; selecting = true },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.cd_sort)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) },
@@ -174,8 +208,27 @@ fun LibraryScreen(
         when (val s = state) {
             LibraryUiState.Loading -> LoadingState()
             LibraryUiState.NoAccess -> NoAccessState()
-            is LibraryUiState.Ready -> LibraryContent(s, viewModel, searching || s.query.filter.text.isNotEmpty(), onOpenDetails, onPlay)
+            is LibraryUiState.Ready -> LibraryContent(
+                s, viewModel, searching || s.query.filter.text.isNotEmpty(), onOpenDetails, onPlay,
+                selected = if (selecting) selectedIds else null,
+                onToggle = { v -> selectedIds = if (v.id in selectedIds) selectedIds - v.id else selectedIds + v.id },
+                onStartSelect = { v -> selecting = true; selectedIds = selectedIds + v.id },
+            )
         }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = selecting,
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+    ) {
+        SelectionBar(
+            videos = selectedVideos,
+            onPlay = { list -> onPlay(list, 0); endSelection() },
+            onDone = endSelection,
+            modifier = Modifier.padding(bottom = LocalBottomInset.current + 8.dp),
+        )
+    }
     }
 }
 
@@ -186,10 +239,15 @@ private fun LibraryContent(
     showSearch: Boolean,
     onOpenDetails: (Long) -> Unit,
     onPlay: (List<LibraryVideo>, Int) -> Unit,
+    selected: Set<Long>?,
+    onToggle: (LibraryVideo) -> Unit,
+    onStartSelect: (LibraryVideo) -> Unit,
 ) {
     val p = LocalPalette.current
-    val actions = LocalVideoActions.current
-    val bottom = LocalBottomInset.current + 16.dp
+    val sheet = LocalVideoActions.current
+    // While picking, a long press ticks too, and the actions sheet stays closed.
+    val actions: (LibraryVideo) -> Unit = { v -> if (selected != null) onToggle(v) else onStartSelect(v) }
+    val bottom = LocalBottomInset.current + 16.dp + if (selected != null) 76.dp else 0.dp
     Column(Modifier.fillMaxSize()) {
         if (s.partial) PartialAccessBanner()
         if (showSearch) {
@@ -255,23 +313,24 @@ private fun LibraryContent(
             }
             return@Column
         }
-        val play: (Int) -> Unit = { i -> onPlay(s.videos, i) }
+        val play: (Int) -> Unit = { i -> if (selected != null) onToggle(s.videos[i]) else onPlay(s.videos, i) }
         when (s.layout) {
-            LibraryLayout.GRID -> VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions)
-            LibraryLayout.POSTERS -> VideoGrid(s.videos, minWidth = 120, aspect = 2f / 3f, showMeta = false, bottom, play, actions)
+            LibraryLayout.GRID -> VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions, selected, sheet)
+            LibraryLayout.POSTERS -> VideoGrid(s.videos, minWidth = 120, aspect = 2f / 3f, showMeta = false, bottom, play, actions, selected, sheet)
             LibraryLayout.LIST, LibraryLayout.COMPACT -> LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = bottom)) {
                 items(s.videos.size, key = { s.videos[it].id }) { i ->
                     val v = s.videos[i]
                     VideoRow(
                         v, onClick = { play(i) }, onLongClick = { actions(v) },
-                        compact = s.layout == LibraryLayout.COMPACT, onMore = { actions(v) },
+                        compact = s.layout == LibraryLayout.COMPACT, onMore = { sheet(v) },
+                        selected = selected?.let { v.id in it },
                     )
                 }
             }
             LibraryLayout.FOLDERS -> if (s.query.filter.folders.isEmpty()) {
                 FolderGrid(s.folders, bottom, onOpen = vm::setFolder)
             } else {
-                VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions)
+                VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions, selected, sheet)
             }
         }
     }
@@ -286,6 +345,8 @@ private fun VideoGrid(
     bottom: Dp,
     onPlay: (Int) -> Unit,
     onMore: (LibraryVideo) -> Unit,
+    selected: Set<Long>?,
+    onSheet: (LibraryVideo) -> Unit = {},
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minWidth.dp),
@@ -295,7 +356,7 @@ private fun VideoGrid(
     ) {
         items(videos.size, key = { videos[it].id }) { i ->
             val v = videos[i]
-            VideoCard(v, onClick = { onPlay(i) }, onLongClick = { onMore(v) }, aspect = aspect, showMeta = showMeta)
+            VideoCard(v, onClick = { onPlay(i) }, onLongClick = { onMore(v) }, aspect = aspect, showMeta = showMeta, selected = selected?.let { v.id in it }, onMore = { onSheet(v) })
         }
     }
 }
@@ -359,4 +420,106 @@ private fun QuickFilter.labelRes(): Int = when (this) {
     QuickFilter.SHORT -> R.string.filter_short
     QuickFilter.LONG -> R.string.filter_long
     QuickFilter.PROBLEMS -> R.string.filter_problems
+}
+
+@Composable
+private fun SelectionHeader(count: Int, allSelected: Boolean, onSelectAll: (Boolean) -> Unit, onDone: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onDone) {
+            Icon(Icons.Rounded.Clear, stringResource(R.string.select_done), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+        }
+        Text(
+            if (count == 0) stringResource(R.string.select_title) else pluralStringResource(R.plurals.select_count, count, count),
+            style = MaterialTheme.typography.titleLarge, color = p.textPrimary,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        TextButton(onClick = { onSelectAll(!allSelected) }) {
+            Text(stringResource(if (allSelected) R.string.select_none else R.string.select_all), color = p.textPrimary)
+        }
+    }
+}
+
+/**
+ * What can be done with the picked videos. Delete goes through the system's own confirmation and
+ * moves them to the system trash (Android 11 and newer), as for one video.
+ */
+@Composable
+private fun SelectionBar(
+    videos: List<LibraryVideo>,
+    onPlay: (List<LibraryVideo>) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalPalette.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val handlers = com.parallax.player.ui.components.LocalVideoActionHandlers.current
+    val trash = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) { handlers?.onTrashed?.invoke(); onDone() }
+    }
+    val enabled = videos.isNotEmpty()
+    val allFavorite = enabled && videos.all { it.facts.favorite }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp)
+            .glassSurface(p, RoundedCornerShape(30.dp), elevation = 12.dp)
+            .height(64.dp)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val slot = Modifier.weight(1f)
+        SelectAction(Icons.Rounded.PlayArrow, stringResource(R.string.select_play), enabled, slot) { onPlay(videos) }
+        SelectAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.select_queue), enabled, slot) {
+            handlers?.addAllToQueue?.invoke(videos); onDone()
+        }
+        SelectAction(
+            if (allFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            stringResource(if (allFavorite) R.string.select_unfavorite else R.string.select_favorite), enabled, slot,
+        ) { handlers?.setFavoriteAll?.invoke(videos, !allFavorite); onDone() }
+        SelectAction(Icons.Rounded.Share, stringResource(R.string.cd_share), enabled, slot) {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "video/*"
+                putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, ArrayList(videos.map { it.uri }))
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(android.content.Intent.createChooser(send, context.getString(R.string.select_share_title)))
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            SelectAction(Icons.Rounded.Delete, stringResource(R.string.action_delete), enabled, slot, tint = p.danger) {
+                val request = android.provider.MediaStore.createTrashRequest(context.contentResolver, videos.map { it.uri }, true)
+                trash.launch(androidx.activity.result.IntentSenderRequest.Builder(request.intentSender).build())
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier,
+    tint: androidx.compose.ui.graphics.Color = LocalPalette.current.textPrimary,
+    onClick: () -> Unit,
+) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Column(
+        modifier
+            .liquidPress(press, pressedScale = 1.12f)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val c = if (enabled) tint else tint.copy(alpha = 0.35f)
+        Icon(icon, null, tint = c, modifier = Modifier.size(IconSizes.Medium))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = c, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+    }
 }

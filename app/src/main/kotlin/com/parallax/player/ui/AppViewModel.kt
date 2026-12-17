@@ -237,6 +237,21 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    /** Several picked videos at once, with one message instead of one per video. */
+    fun addAllToQueue(videos: List<LibraryVideo>) {
+        videos.forEach { controller.addToQueue(com.parallax.player.playback.QueueEntry(it.uri, it.title, it.id), false) }
+        viewModelScope.launch {
+            events.send(AppEvent.Message(context.resources.getQuantityString(R.plurals.msg_added_many_to_queue, videos.size, videos.size)))
+        }
+    }
+
+    fun setFavoriteAll(videos: List<LibraryVideo>, favorite: Boolean) {
+        viewModelScope.launch {
+            videos.forEach { library.setFavorite(it.id, favorite) }
+            events.send(AppEvent.Message(context.getString(if (favorite) R.string.msg_favorited else R.string.msg_unfavorited)))
+        }
+    }
+
     fun rename(video: LibraryVideo, title: String?) {
         viewModelScope.launch { library.setCustomTitle(video.id, title) }
     }

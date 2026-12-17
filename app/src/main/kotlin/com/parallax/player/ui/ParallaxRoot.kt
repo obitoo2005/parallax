@@ -214,6 +214,8 @@ private fun AppShell(appViewModel: AppViewModel) {
             moveToPrivateSpace = { v -> nav.navigate(VaultRoute(importUri = v.uri.toString())) },
             fileInfo = { v -> nav.navigate(DetailsRoute(v.id)) },
             onTrashed = appViewModel::onTrashed,
+            addAllToQueue = appViewModel::addAllToQueue,
+            setFavoriteAll = appViewModel::setFavoriteAll,
         )
     }
 
@@ -221,6 +223,7 @@ private fun AppShell(appViewModel: AppViewModel) {
         LocalCommandLauncher provides { paletteOpen = true },
         LocalAccessActions provides accessActions,
         com.parallax.player.ui.components.LocalVideoActions provides { v -> sheetVideo = v },
+        com.parallax.player.ui.components.LocalVideoActionHandlers provides handlers,
     ) {
         Row(Modifier.fillMaxSize().background(palette.background)) {
             if (wide && !onPlayer && currentTop != null) {

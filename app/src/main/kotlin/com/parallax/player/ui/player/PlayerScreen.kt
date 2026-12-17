@@ -68,6 +68,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -634,7 +646,12 @@ private fun Controls(
             ),
         ),
     ) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // The system bars are hidden here but slide in over the top on a swipe, so the controls keep
+        // clear of where they appear.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        val clearOfBars = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+            .union(androidx.compose.foundation.layout.WindowInsets.systemBarsIgnoringVisibility)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(clearOfBars)) {
             // Top bar
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), 44.dp, 22.dp, onBack)
@@ -653,33 +670,38 @@ private fun Controls(
                 GlassCircle(Icons.Rounded.MoreHoriz, stringResource(R.string.cd_more), 44.dp, 22.dp, { onPanel(PlayerPanel.MORE) })
             }
             Spacer(Modifier.weight(1f))
-            // Centre transport
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!minimal && (state.hasNext || state.hasPrevious)) {
-                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
-                }
-                if (!minimal) {
-                    GlassCircle(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), 56.dp, IconSizes.Transport, { controller.seekBy(-skipSeconds * 1000L) })
-                }
-                GlassCircle(
-                    when {
-                        state.isEnded -> Icons.Rounded.Replay
-                        state.playWhenReady -> Icons.Rounded.Pause
-                        else -> Icons.Rounded.PlayArrow
-                    },
-                    stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
-                    80.dp, 40.dp, controller::togglePlay,
-                )
-                if (!minimal) {
-                    GlassCircle(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), 56.dp, IconSizes.Transport, { controller.seekBy(skipSeconds * 1000L) })
-                }
-                if (!minimal && (state.hasNext || state.hasPrevious)) {
-                    IconButton(onClick = controller::next, enabled = state.hasNext) {
-                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(IconSizes.Medium))
+            // Centre transport: the gaps shrink on narrow phones so nothing is cut off at the edges.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val showSkipTracks = !minimal && (state.hasNext || state.hasPrevious)
+                val fixed = (if (minimal) 72.dp else 64.dp + 56.dp * 2) + if (showSkipTracks) 44.dp * 2 else 0.dp
+                val gaps = if (minimal) 1 else if (showSkipTracks) 4 else 2
+                val gap = ((maxWidth - 24.dp - fixed) / gaps).coerceIn(6.dp, 22.dp)
+                val playSize = if (maxWidth < 340.dp) 64.dp else 72.dp
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (showSkipTracks) {
+                        BarIcon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), onClick = controller::previous, iconSize = 26.dp, boxSize = 44.dp, enabled = state.hasPrevious)
+                    }
+                    if (!minimal) {
+                        GlassCircle(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), 56.dp, 28.dp, { controller.seekBy(-skipSeconds * 1000L) })
+                    }
+                    GlassCircle(
+                        when {
+                            state.isEnded -> Icons.Rounded.Replay
+                            state.playWhenReady -> Icons.Rounded.Pause
+                            else -> Icons.Rounded.PlayArrow
+                        },
+                        stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
+                        playSize, 36.dp, controller::togglePlay,
+                    )
+                    if (!minimal) {
+                        GlassCircle(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), 56.dp, 28.dp, { controller.seekBy(skipSeconds * 1000L) })
+                    }
+                    if (showSkipTracks) {
+                        BarIcon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), onClick = controller::next, iconSize = 26.dp, boxSize = 44.dp, enabled = state.hasNext)
                     }
                 }
             }
@@ -700,30 +722,45 @@ private fun Controls(
                 onMicroscope = onMicroscope,
             )
             if (!minimal) {
+                // One even slot per button, every icon the same outlined style and size, so the bar
+                // fits a narrow phone without cutting off the last buttons.
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
                         .glassSurface(Palettes.Player, RoundedCornerShape(28.dp), fallbackTint = 0.42f)
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                        .height(52.dp)
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.cd_lock), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
-                    IconButton(onClick = onFit) { Icon(Icons.Rounded.Fullscreen, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
-                    TextButton(onClick = { onPanel(PlayerPanel.SPEED) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    val slot = Modifier.weight(1f)
+                    BarIcon(Icons.Outlined.LockOpen, stringResource(R.string.cd_lock), onLock, slot)
+                    BarIcon(Icons.Outlined.Fullscreen, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), onFit, slot, iconSize = 26.dp)
+                    Box(slot, contentAlignment = Alignment.Center) {
+                        val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Text(
                             stringResource(R.string.player_speed_label, speedText(state.speed)),
                             style = MaterialTheme.typography.labelLarge,
                             color = if (state.speed != 1f) Color(0xFFFFD60A) else Color.White,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .liquidPress(press, pressedScale = 1.15f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(
+                                    interactionSource = press,
+                                    indication = androidx.compose.material3.ripple(color = Color.White),
+                                    role = Role.Button,
+                                    onClick = { onPanel(PlayerPanel.SPEED) },
+                                )
+                                .padding(horizontal = 4.dp, vertical = 10.dp),
                         )
                     }
-                    IconButton(onClick = { onPanel(PlayerPanel.SUBTITLES) }) { Icon(Icons.Rounded.ClosedCaption, stringResource(R.string.cd_subtitles), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
-                    IconButton(onClick = { onPanel(PlayerPanel.PICTURE) }) { Icon(Icons.Rounded.Tune, stringResource(R.string.cd_picture), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    BarIcon(Icons.Outlined.ClosedCaption, stringResource(R.string.cd_subtitles), { onPanel(PlayerPanel.SUBTITLES) }, slot)
+                    BarIcon(Icons.Outlined.Tune, stringResource(R.string.cd_picture), { onPanel(PlayerPanel.PICTURE) }, slot)
                     if (state.sleepAtMs != null || state.sleepAfterCurrent) {
-                        IconButton(onClick = { onPanel(PlayerPanel.SLEEP) }) { Icon(Icons.Rounded.Bedtime, stringResource(R.string.cd_sleep), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                        BarIcon(Icons.Outlined.Bedtime, stringResource(R.string.cd_sleep), { onPanel(PlayerPanel.SLEEP) }, slot)
                     }
-                    IconButton(onClick = onMoment) { Icon(Icons.Rounded.BookmarkAdd, stringResource(R.string.cd_save_moment), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
-                    IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.cd_pip), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
-                    IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.cd_rotate), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    BarIcon(Icons.Outlined.BookmarkAdd, stringResource(R.string.cd_save_moment), onMoment, slot)
+                    BarIcon(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.cd_pip), onPip, slot)
+                    BarIcon(Icons.Outlined.ScreenRotation, stringResource(R.string.cd_rotate), onRotate, slot)
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
@@ -734,6 +771,37 @@ private fun Controls(
 
 private fun speedText(speed: Float): String =
     if ((speed * 10f) % 1f == 0f) String.format(java.util.Locale.ROOT, "%.1f", speed) else String.format(java.util.Locale.ROOT, "%.2f", speed)
+
+/** A plain icon button for the player's glass bar: same size everywhere, a small bounce when pressed. */
+@Composable
+private fun BarIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 23.dp,
+    boxSize: Dp = 40.dp,
+    enabled: Boolean = true,
+) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(boxSize)
+                .liquidPress(press, pressedScale = 1.18f)
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = press,
+                    indication = androidx.compose.material3.ripple(color = Color.White),
+                    enabled = enabled,
+                    role = Role.Button, onClickLabel = contentDescription, onClick = onClick,
+                )
+                .semantics { this.contentDescription = contentDescription },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = Color.White.copy(alpha = if (enabled) 1f else 0.3f), modifier = Modifier.size(iconSize))
+        }
+    }
+}
 
 /** A round see-through button over the video, like the mockup's glass circles. */
 @Composable

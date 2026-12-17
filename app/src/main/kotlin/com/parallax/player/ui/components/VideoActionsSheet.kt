@@ -81,6 +81,9 @@ val LocalVideoActions = staticCompositionLocalOf<(LibraryVideo) -> Unit> { {} }
 /** Height of what floats over the bottom of the main screens (mini player, bar), so lists can scroll clear of it. */
 val LocalBottomInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
+/** The shell's video actions, for screens that act on several videos at once. */
+val LocalVideoActionHandlers = staticCompositionLocalOf<VideoActionHandlers?> { null }
+
 /** What the actions sheet can do; each entry is wired by the app shell. */
 class VideoActionHandlers(
     val playNext: (LibraryVideo) -> Unit,
@@ -91,6 +94,8 @@ class VideoActionHandlers(
     val moveToPrivateSpace: (LibraryVideo) -> Unit,
     val fileInfo: (LibraryVideo) -> Unit,
     val onTrashed: () -> Unit,
+    val addAllToQueue: (List<LibraryVideo>) -> Unit = { list -> list.forEach(addToQueue) },
+    val setFavoriteAll: (List<LibraryVideo>, Boolean) -> Unit = { list, on -> list.forEach { setFavorite(it, on) } },
 )
 
 /** "480p • 156 MB", from what the file reports. */

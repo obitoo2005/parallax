@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -93,7 +94,8 @@ fun Modifier.glassSurface(
     var position by androidx.compose.runtime.remember { mutableStateOf(Offset.Zero) }
     val tintAlpha = when {
         !palette.glass -> 1f
-        canBlur -> if (palette.isLight) 0.34f else 0.26f
+        // Dark glass sits over video and photos: a denser grey keeps skin tones from turning it brown.
+        canBlur -> if (palette.isLight) 0.34f else 0.40f
         else -> fallbackTint ?: if (palette.isLight) 0.94f else 0.90f
     }
     val light = palette.isLight
@@ -121,9 +123,29 @@ fun Modifier.glassSurface(
             val blurLayer = if (canBlur && Build.VERSION.SDK_INT >= 31) obtainGraphicsLayer().apply {
                 renderEffect = liquidEffect(
                     w = glassW, h = glassH, pad = pad.toFloat(), radius = radius,
-                    blurPx = blurPx, bezelPx = bezelPx, refractPx = bezelPx * 0.9f, saturation = 1.55f,
+                    blurPx = blurPx, bezelPx = bezelPx, refractPx = bezelPx * 0.9f, saturation = if (light) 1.55f else 1.15f,
                 )
             } else null
+            // Android 12 has no shaders for effects, so the bent rim is drawn from a second copy of the
+            // backdrop, magnified around the middle and faded in towards the edge in a few soft steps.
+            val edgeLayer = if (blurLayer != null && Build.VERSION.SDK_INT < 33) obtainGraphicsLayer().apply {
+                renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 1.4f + 1f, blurPx * 1.4f + 1f, androidx.compose.ui.graphics.TileMode.Clamp)
+            } else null
+            val edgeRings = if (edgeLayer != null) (1..3).map { step ->
+                val inset = bezelPx * step / 3f
+                Path().apply {
+                    addOutline(outline)
+                    val inner = Path().apply {
+                        addRoundRect(
+                            androidx.compose.ui.geometry.RoundRect(
+                                inset, inset, size.width - inset, size.height - inset,
+                                androidx.compose.ui.geometry.CornerRadius((radius - inset).coerceAtLeast(0f)),
+                            ),
+                        )
+                    }
+                    op(this, inner, androidx.compose.ui.graphics.PathOperation.Difference)
+                }
+            } else emptyList()
             val rim = Brush.linearGradient(
                 0f to Color.White.copy(alpha = if (light) 1f else 0.62f),
                 0.35f to Color.White.copy(alpha = if (light) 0.18f else 0.08f),
@@ -154,6 +176,19 @@ fun Modifier.glassSurface(
                     }
                     blurLayer.topLeft = androidx.compose.ui.unit.IntOffset(-pad, -pad)
                     clipPath(clip) { drawLayer(blurLayer) }
+                    if (edgeLayer != null) {
+                        val cx = pad + size.width / 2f
+                        val cy = pad + size.height / 2f
+                        edgeLayer.record(size = IntSize(w.coerceAtLeast(1), h.coerceAtLeast(1))) {
+                            scale(1.14f, pivot = Offset(cx, cy)) {
+                                translate(-offset.x + pad, -offset.y + pad) { drawLayer(src) }
+                            }
+                        }
+                        edgeLayer.topLeft = androidx.compose.ui.unit.IntOffset(-pad, -pad)
+                        edgeLayer.alpha = 0.42f
+                        // Three overlapping rings: strongest right at the edge, fading inwards.
+                        edgeRings.forEach { ring -> clipPath(ring) { drawLayer(edgeLayer) } }
+                    }
                 }
                 drawOutline(outline, palette.glassTint.copy(alpha = tintAlpha))
                 drawOutline(outline, depth)
