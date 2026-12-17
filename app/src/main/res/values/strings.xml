@@ -1155,4 +1155,21 @@
     <string name="msg_moment_added">Saved a Moment from \"%1$s\"</string>
     <string name="msg_trashed">Moved to the trash. Your phone keeps it there for a while in case you want it back.</string>
     <string name="vault_import_pending">Unlock Private Space to move the video in. It\'s copied in encrypted first; the original is only removed if you choose to.</string>
+
+    <!-- Discover views -->
+    <string name="discover_view_all">Discover</string>
+    <string name="discover_view_continue">Continue</string>
+    <string name="discover_view_new">New</string>
+    <string name="discover_view_highlights">Highlights</string>
+    <string name="discover_view_empty">Nothing here yet. Videos appear here as you watch, add and favorite them.</string>
+    <string name="hero_continue_watching">Continue Watching</string>
+    <string name="hero_newest_title">Newest</string>
+    <string name="hero_title_percent">%1$s • %2$d%%</string>
+    <plurals name="library_header_count">
+        <item quantity="one">%1$d video • %2$s</item>
+        <item quantity="other">%1$d videos • %2$s</item>
+    </plurals>
+    <string name="studio_footer">Last Player Studio · Non-destructive editing</string>
+    <string name="cd_picture">Picture settings</string>
+    <string name="player_speed_label">%1$sx</string>
 </resources>

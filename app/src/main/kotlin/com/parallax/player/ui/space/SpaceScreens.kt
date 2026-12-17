@@ -26,6 +26,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.parallax.player.ui.components.LocalBottomInset
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -89,10 +106,20 @@ fun SpaceScreen(
     val s = settings ?: return LoadingState()
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        ScreenHeader(stringResource(R.string.nav_space))
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            // Library summary, all measured.
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceRaised).padding(16.dp)) {
+        Text(
+            stringResource(R.string.nav_space),
+            style = MaterialTheme.typography.displaySmall, color = p.textPrimary,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 12.dp),
+        )
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+                .padding(bottom = LocalBottomInset.current + 24.dp),
+        ) {
+            // Library summary, all measured, on a dark card in every theme.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF1C1C1E))
+                    .padding(horizontal = 8.dp, vertical = 18.dp),
+            ) {
                 Stat(stats.videoCount.toString(), pluralStringResource(R.plurals.stat_videos, stats.videoCount), Modifier.weight(1f))
                 Stat(Formatters.bytes(stats.totalBytes), stringResource(R.string.stat_storage), Modifier.weight(1f))
                 Stat(Formatters.duration(stats.watchedMs), stringResource(R.string.stat_watched), Modifier.weight(1f))
@@ -104,26 +131,33 @@ fun SpaceScreen(
 
             Section(stringResource(R.string.space_appearance))
             ThemePicker(s.themeKey) { key -> viewModel.update { it.copy(themeKey = key) } }
-            Toggle(stringResource(R.string.setting_reduce_motion), s.reduceMotion) { v -> viewModel.update { it.copy(reduceMotion = v) } }
+            Group {
+                Toggle(stringResource(R.string.setting_reduce_motion), s.reduceMotion) { v -> viewModel.update { it.copy(reduceMotion = v) } }
+            }
 
             Section(stringResource(R.string.space_playback))
-            NavRow(stringResource(R.string.space_playback_settings), stringResource(R.string.space_playback_settings_body), onOpenPlaybackSettings)
-            NavRow(stringResource(R.string.dna_title), stringResource(R.string.dna_nav_body), onOpenDna)
-            NavRow(stringResource(R.string.tm_title), stringResource(R.string.tm_nav_body), onOpenTimeMachine)
-            NavRow(stringResource(R.string.parallel_title), stringResource(R.string.parallel_nav_body), onOpenParallel)
-            NavRow(stringResource(R.string.vault_title), stringResource(R.string.vault_nav_body), onOpenVault)
+            Group {
+                NavRow(stringResource(R.string.space_playback_settings), null, onOpenPlaybackSettings, Icons.Rounded.Tune)
+                NavRow(stringResource(R.string.dna_title), null, onOpenDna, Icons.Rounded.Fingerprint)
+                NavRow(stringResource(R.string.tm_title), null, onOpenTimeMachine, Icons.Rounded.History)
+                NavRow(stringResource(R.string.parallel_title), null, onOpenParallel, Icons.Rounded.Layers)
+                NavRow(stringResource(R.string.vault_title), null, onOpenVault, Icons.Rounded.Lock)
+            }
 
             Section(stringResource(R.string.space_library))
-            NavRow(
-                stringResource(R.string.space_rescan),
-                when (val sc = scan) {
-                    ScanState.Scanning -> stringResource(R.string.library_scanning)
-                    is ScanState.Done -> stringResource(R.string.space_last_scan, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(sc.atMs)), sc.found)
-                    is ScanState.Failed -> sc.message
-                    ScanState.Idle -> stringResource(R.string.space_rescan_body)
-                },
-                onRescan,
-            )
+            Group {
+                NavRow(
+                    stringResource(R.string.space_rescan),
+                    when (val sc = scan) {
+                        ScanState.Scanning -> stringResource(R.string.library_scanning)
+                        is ScanState.Done -> stringResource(R.string.space_last_scan, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(sc.atMs)), sc.found)
+                        is ScanState.Failed -> sc.message
+                        ScanState.Idle -> stringResource(R.string.space_rescan_body)
+                    },
+                    onRescan,
+                    Icons.Rounded.Refresh,
+                )
+            }
             if (hidden.isNotEmpty()) {
                 Text(pluralStringResource(R.plurals.space_hidden, hidden.size, hidden.size), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 12.dp))
                 hidden.forEach { v ->
@@ -135,16 +169,20 @@ fun SpaceScreen(
             }
 
             Section(stringResource(R.string.space_privacy))
-            Toggle(stringResource(R.string.setting_history), s.historyEnabled, stringResource(R.string.setting_history_body)) { v -> viewModel.update { it.copy(historyEnabled = v) } }
-            NavRow(stringResource(R.string.space_view_history), stringResource(R.string.space_view_history_body), onOpenHistory)
-            NavRow(stringResource(R.string.space_clear_history), stringResource(R.string.space_clear_history_body)) { confirmClear = true }
-            Text(stringResource(R.string.space_privacy_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(vertical = 8.dp))
+            Group {
+                Toggle(stringResource(R.string.setting_history), s.historyEnabled, stringResource(R.string.setting_history_body)) { v -> viewModel.update { it.copy(historyEnabled = v) } }
+                NavRow(stringResource(R.string.space_view_history), stringResource(R.string.space_view_history_body), onOpenHistory, Icons.Rounded.Schedule)
+                NavRow(stringResource(R.string.space_clear_history), stringResource(R.string.space_clear_history_body), { confirmClear = true }, Icons.Rounded.DeleteSweep)
+            }
+            Text(stringResource(R.string.space_privacy_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
 
             Section(stringResource(R.string.space_device))
-            NavRow(stringResource(R.string.space_capabilities), stringResource(R.string.space_capabilities_body), onOpenCapabilities)
+            Group {
+                NavRow(stringResource(R.string.space_capabilities), stringResource(R.string.space_capabilities_body), onOpenCapabilities, Icons.Rounded.PhoneAndroid)
+            }
 
             Section(stringResource(R.string.space_about))
-            Text(stringResource(R.string.space_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
+            Text(stringResource(R.string.space_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 
@@ -161,27 +199,47 @@ fun SpaceScreen(
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
-    val p = LocalPalette.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, color = p.textPrimary, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = p.textSecondary, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.6f), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
 @Composable
 private fun Section(title: String) {
     Text(
-        title.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalPalette.current.accent,
-        modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        color = LocalPalette.current.textPrimary,
+        modifier = Modifier.padding(start = 4.dp, top = 26.dp, bottom = 10.dp),
+    )
+}
+
+/** Rows grouped on one rounded card, as in iOS settings. */
+@Composable
+private fun Group(content: @Composable ColumnScope.() -> Unit) {
+    val p = LocalPalette.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surface).padding(horizontal = 14.dp, vertical = 2.dp),
+        content = content,
     )
 }
 
 @Composable
-private fun NavRow(title: String, body: String?, onClick: () -> Unit) {
+private fun NavRow(title: String, body: String?, onClick: () -> Unit, icon: ImageVector? = null) {
     val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Box(
+                Modifier.padding(end = 14.dp).size(32.dp).clip(RoundedCornerShape(10.dp)).background(p.surfaceRaised),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = p.textPrimary, modifier = Modifier.size(18.dp))
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary)
             if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
@@ -202,24 +260,39 @@ internal fun Toggle(title: String, checked: Boolean, body: String? = null, enabl
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThemePicker(selected: String, onSelect: (String) -> Unit) {
     val p = LocalPalette.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val current = Palettes.byKey(selected).key
+    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         Palettes.all.forEach { palette ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onSelect(palette.key) }) {
+            val on = palette.key == current
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { onSelect(palette.key) }
+                    .semantics { this.selected = on; role = Role.RadioButton }
+                    .padding(6.dp),
+            ) {
+                val fill = when (palette.key) {
+                    "frost" -> Brush.linearGradient(listOf(Color(0xFFDCE6F2), Color(0xFFFFFFFF)))
+                    else -> Brush.linearGradient(listOf(palette.background, palette.surfaceRaised))
+                }
                 Box(
                     Modifier
-                        .size(44.dp)
+                        .size(58.dp)
+                        .border(if (on) 2.dp else 0.dp, if (on) p.accent else Color.Transparent, CircleShape)
+                        .padding(if (on) 4.dp else 0.dp)
                         .clip(CircleShape)
-                        .background(palette.background)
-                        .border(if (palette.key == selected) 2.dp else 1.dp, if (palette.key == selected) p.accent else p.hairline, CircleShape),
+                        .background(fill)
+                        .border(1.dp, p.textPrimary.copy(alpha = 0.10f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(16.dp).clip(CircleShape).background(palette.accent))
+                    if (on) Icon(Icons.Rounded.Check, null, tint = palette.textPrimary, modifier = Modifier.size(20.dp))
                 }
-                Text(palette.name, style = MaterialTheme.typography.labelMedium, color = if (palette.key == selected) p.textPrimary else p.textSecondary, modifier = Modifier.padding(top = 4.dp))
+                Text(
+                    palette.name, style = MaterialTheme.typography.labelLarge,
+                    color = if (on) p.textPrimary else p.textSecondary, modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }

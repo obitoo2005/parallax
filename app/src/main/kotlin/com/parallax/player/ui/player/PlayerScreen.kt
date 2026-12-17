@@ -101,6 +101,19 @@ import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
 import com.parallax.player.ui.theme.IconSizes
 import com.parallax.player.ui.theme.glassSurface
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import com.parallax.player.ui.theme.Palettes
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -612,53 +625,50 @@ private fun Controls(
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             // Top bar
-            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = Color.White) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), 44.dp, 22.dp, onBack)
                 Text(
                     state.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                 )
                 if (!minimal) {
-                    IconButton(onClick = { onPanel(PlayerPanel.SUBTITLES) }) { Icon(Icons.Rounded.ClosedCaption, stringResource(R.string.cd_subtitles), tint = Color.White) }
-                    IconButton(onClick = { onPanel(PlayerPanel.AUDIO) }) { Icon(Icons.Rounded.Audiotrack, stringResource(R.string.cd_audio), tint = Color.White) }
-                    IconButton(onClick = { onPanel(PlayerPanel.SPEED) }) { Icon(Icons.Rounded.Speed, stringResource(R.string.cd_speed), tint = Color.White) }
+                    GlassCircle(Icons.Rounded.Headphones, stringResource(R.string.cd_audio), 44.dp, 22.dp, { onPanel(PlayerPanel.AUDIO) })
+                    Spacer(Modifier.width(10.dp))
                 }
-                IconButton(onClick = { onPanel(PlayerPanel.MORE) }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more), tint = Color.White) }
+                GlassCircle(Icons.Rounded.MoreHoriz, stringResource(R.string.cd_more), 44.dp, 22.dp, { onPanel(PlayerPanel.MORE) })
             }
             Spacer(Modifier.weight(1f))
             // Centre transport
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!minimal) {
-                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
-                    IconButton(onClick = { controller.seekBy(-skipSeconds * 1000L) }) { Icon(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
-                }
-                IconButton(
-                    onClick = controller::togglePlay,
-                    modifier = Modifier.size(64.dp).glassSurface(com.parallax.player.ui.theme.Palettes.Player, CircleShape),
-                ) {
-                    Icon(
-                        when {
-                            state.isEnded -> Icons.Rounded.Replay
-                            state.playWhenReady -> Icons.Rounded.Pause
-                            else -> Icons.Rounded.PlayArrow
-                        },
-                        stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
-                        tint = Color.White,
-                        modifier = Modifier.size(IconSizes.Hero),
-                    )
+                if (!minimal && (state.hasNext || state.hasPrevious)) {
+                    IconButton(onClick = controller::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
                 }
                 if (!minimal) {
-                    IconButton(onClick = { controller.seekBy(skipSeconds * 1000L) }) { Icon(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), tint = Color.White, modifier = Modifier.size(IconSizes.Transport)) }
+                    GlassCircle(Icons.Rounded.Replay10, stringResource(R.string.cd_rewind, skipSeconds), 56.dp, IconSizes.Transport, { controller.seekBy(-skipSeconds * 1000L) })
+                }
+                GlassCircle(
+                    when {
+                        state.isEnded -> Icons.Rounded.Replay
+                        state.playWhenReady -> Icons.Rounded.Pause
+                        else -> Icons.Rounded.PlayArrow
+                    },
+                    stringResource(if (state.playWhenReady) R.string.cd_pause else R.string.cd_play),
+                    80.dp, 40.dp, controller::togglePlay,
+                )
+                if (!minimal) {
+                    GlassCircle(Icons.Rounded.Forward10, stringResource(R.string.cd_forward, skipSeconds), 56.dp, IconSizes.Transport, { controller.seekBy(skipSeconds * 1000L) })
+                }
+                if (!minimal && (state.hasNext || state.hasPrevious)) {
                     IconButton(onClick = controller::next, enabled = state.hasNext) {
-                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(IconSizes.Transport))
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = if (state.hasNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(IconSizes.Medium))
                     }
                 }
             }
@@ -679,24 +689,52 @@ private fun Controls(
                 onMicroscope = onMicroscope,
             )
             if (!minimal) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.cd_lock), tint = Color.White) }
-                    IconButton(onClick = onFit) { Icon(Icons.Rounded.AspectRatio, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), tint = Color.White) }
-                    IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.cd_rotate), tint = Color.White) }
-                    Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
+                        .glassSurface(Palettes.Player, RoundedCornerShape(28.dp), tintAlpha = 0.42f)
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.cd_lock), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    IconButton(onClick = onFit) { Icon(Icons.Rounded.Fullscreen, stringResource(R.string.cd_fit, stringResource(fit.labelRes())), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    TextButton(onClick = { onPanel(PlayerPanel.SPEED) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text(
+                            stringResource(R.string.player_speed_label, speedText(state.speed)),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (state.speed != 1f) Color(0xFFFFD60A) else Color.White,
+                        )
+                    }
+                    IconButton(onClick = { onPanel(PlayerPanel.SUBTITLES) }) { Icon(Icons.Rounded.ClosedCaption, stringResource(R.string.cd_subtitles), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    IconButton(onClick = { onPanel(PlayerPanel.PICTURE) }) { Icon(Icons.Rounded.Tune, stringResource(R.string.cd_picture), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
                     if (state.sleepAtMs != null || state.sleepAfterCurrent) {
-                        IconButton(onClick = { onPanel(PlayerPanel.SLEEP) }) { Icon(Icons.Rounded.Bedtime, stringResource(R.string.cd_sleep), tint = LocalPalette.current.accent) }
+                        IconButton(onClick = { onPanel(PlayerPanel.SLEEP) }) { Icon(Icons.Rounded.Bedtime, stringResource(R.string.cd_sleep), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
                     }
-                    if (state.speed != 1f) {
-                        Text("${state.speed}×", style = HudNumerals, color = LocalPalette.current.accent, modifier = Modifier.padding(end = 8.dp))
-                    }
-                    IconButton(onClick = onMoment) { Icon(Icons.Rounded.BookmarkAdd, stringResource(R.string.cd_save_moment), tint = Color.White) }
-                    IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.cd_pip), tint = Color.White) }
+                    IconButton(onClick = onMoment) { Icon(Icons.Rounded.BookmarkAdd, stringResource(R.string.cd_save_moment), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.cd_pip), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
+                    IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.cd_rotate), tint = Color.White, modifier = Modifier.size(IconSizes.Medium)) }
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
             }
         }
+    }
+}
+
+private fun speedText(speed: Float): String =
+    if ((speed * 10f) % 1f == 0f) String.format(java.util.Locale.ROOT, "%.1f", speed) else String.format(java.util.Locale.ROOT, "%.2f", speed)
+
+/** A round see-through button over the video, like the mockup's glass circles. */
+@Composable
+private fun GlassCircle(icon: ImageVector, contentDescription: String, size: Dp, iconSize: Dp, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size)
+            .glassSurface(Palettes.Player, CircleShape, tintAlpha = 0.38f)
+            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(iconSize))
     }
 }
 

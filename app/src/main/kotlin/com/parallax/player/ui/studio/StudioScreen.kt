@@ -60,6 +60,9 @@ import com.parallax.player.ui.components.VideoRow
 import com.parallax.player.ui.components.VideoThumbnail
 import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
+import com.parallax.player.ui.components.LocalBottomInset
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 
 @Composable
 fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
@@ -71,7 +74,6 @@ fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         val tool = state.tool
         if (tool == null) {
-            ScreenHeader(stringResource(R.string.nav_studio), subtitle = stringResource(R.string.studio_subtitle))
             ToolList(onOpen = viewModel::openTool)
             return@Column
         }
@@ -87,7 +89,7 @@ fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
                 MessageState(Icons.Rounded.VideoLibrary, stringResource(R.string.studio_no_videos_title), stringResource(R.string.studio_no_videos_body))
             } else {
                 Text(stringResource(R.string.studio_pick_video), color = LocalPalette.current.textSecondary, modifier = Modifier.padding(horizontal = 20.dp))
-                LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+                LazyColumn(contentPadding = PaddingValues(bottom = LocalBottomInset.current + 16.dp)) {
                     items(videos, key = { it.id }) { v -> VideoRow(v, onClick = { viewModel.selectVideo(v) }, onLongClick = {}, compact = false) }
                 }
             }
@@ -100,20 +102,39 @@ fun StudioScreen(viewModel: StudioViewModel = hiltViewModel()) {
 @Composable
 private fun ToolList(onOpen: (StudioTool) -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(bottom = LocalBottomInset.current + 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp)) {
+            Text(stringResource(R.string.nav_studio), style = MaterialTheme.typography.displaySmall, color = p.textPrimary)
+            Text(stringResource(R.string.studio_subtitle), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary, modifier = Modifier.padding(top = 4.dp))
+        }
         StudioTool.entries.forEach { t ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceRaised).clickable { onOpen(t) }.padding(18.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.surface)
+                    .clickable { onOpen(t) }.padding(horizontal = 16.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(t.icon(), null, tint = p.accent, modifier = Modifier.size(28.dp))
-                Column(Modifier.padding(start = 16.dp)) {
-                    Text(stringResource(t.titleRes()), style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
-                    Text(stringResource(t.bodyRes()), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(p.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(t.icon(), null, tint = p.onAccent, modifier = Modifier.size(24.dp))
                 }
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text(stringResource(t.titleRes()), style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
+                    Text(stringResource(t.bodyRes()), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 2.dp))
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = p.textSecondary)
             }
         }
-        Text(stringResource(R.string.studio_safety_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+        Text(
+            stringResource(R.string.studio_footer), style = MaterialTheme.typography.labelMedium, color = p.textSecondary,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        )
+        Text(stringResource(R.string.studio_safety_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -123,7 +144,7 @@ private fun ToolEditor(tool: StudioTool, video: LibraryVideo, state: StudioUiSta
     val ctx = LocalContext.current
     val duration = video.facts.durationMs ?: 0L
     val running = state.job is JobState.Running
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = LocalBottomInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.fillMaxWidth().widthIn(max = 720.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))) {
             VideoThumbnail(video.uri, if (tool == StudioTool.CONTACT_SHEET) duration / 3 else state.startMs, Modifier.fillMaxSize())
         }

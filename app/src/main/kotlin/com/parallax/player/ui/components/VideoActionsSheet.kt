@@ -93,17 +93,12 @@ class VideoActionHandlers(
     val onTrashed: () -> Unit,
 )
 
-/** "Title · 480p · 156 MB", from what the file reports. */
+/** "480p • 156 MB", from what the file reports. */
 @Composable
 fun videoSubtitle(v: LibraryVideo): String = listOfNotNull(
-    resolutionLabel(v.facts.width, v.facts.height),
+    Formatters.resolutionLabel(v.facts.displayWidth, v.facts.displayHeight),
     v.facts.sizeBytes?.let { Formatters.bytes(it) },
 ).joinToString(" • ")
-
-fun resolutionLabel(width: Int?, height: Int?): String? {
-    if (width == null || height == null || width <= 0 || height <= 0) return null
-    return "${minOf(width, height)}p"
-}
 
 /**
  * The frosted sheet of actions for one video. It slides up over the app, which the shell blurs

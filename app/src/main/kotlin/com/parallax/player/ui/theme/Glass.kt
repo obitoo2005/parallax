@@ -70,12 +70,12 @@ fun Modifier.backdropSource(state: BackdropState): Modifier = this
  * (Android 12+), under a soft tint that is a little brighter at the top, with a fine highlight
  * edge. Without a backdrop or blur it falls back to a denser tint of the same colour.
  */
-fun Modifier.glassSurface(palette: CinemaPalette, shape: Shape, blur: Dp = 28.dp): Modifier = composed {
+fun Modifier.glassSurface(palette: CinemaPalette, shape: Shape, blur: Dp = 28.dp, tintAlpha: Float? = null): Modifier = composed {
     val backdrop = LocalBackdrop.current
     val canBlur = palette.glass && backdrop != null && BlurSupported
     var position by androidx.compose.runtime.remember { mutableStateOf(Offset.Zero) }
     val edge = if (palette.isLight) Color.White else Color.White
-    val tintAlpha = when {
+    val tintAlpha = tintAlpha ?: when {
         !palette.glass -> 1f
         canBlur -> if (palette.isLight) 0.62f else 0.55f
         else -> if (palette.isLight) 0.94f else 0.90f

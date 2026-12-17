@@ -258,6 +258,7 @@ private fun AppShell(appViewModel: AppViewModel) {
                                 onOpenDetails = { nav.navigate(DetailsRoute(it)) },
                                 onPlay = appViewModel::play,
                                 onOpenTeleport = { nav.navigate(TeleportRoute) { launchSingleTop = true } },
+                                onOpenLibrary = { nav.navigateTop(TopDestination.LIBRARY) },
                             )
                         }
                         composable<LibraryRoute> {

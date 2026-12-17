@@ -50,6 +50,7 @@ import com.parallax.player.data.db.MomentEntity
 import com.parallax.player.ui.components.LoadingState
 import com.parallax.player.ui.components.MessageState
 import com.parallax.player.ui.components.ScreenHeader
+import com.parallax.player.ui.components.LocalBottomInset
 import com.parallax.player.ui.components.VideoThumbnail
 import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
@@ -83,7 +84,7 @@ fun MomentsScreen(onOpenPlayer: () -> Unit, viewModel: MomentsViewModel = hiltVi
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(180.dp),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = LocalBottomInset.current + 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {

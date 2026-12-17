@@ -1,6 +1,17 @@
 package com.parallax.player.ui.library
 
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.Dp
+import com.parallax.core.format.Formatters
+import com.parallax.player.ui.components.LocalBottomInset
+import com.parallax.player.ui.components.LocalVideoActions
+import com.parallax.player.ui.components.PillChip
+import com.parallax.player.ui.theme.IconSizes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,61 +87,94 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val p = LocalPalette.current
+    var menuOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var layoutOpen by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         val ready = state as? LibraryUiState.Ready
-        ScreenHeader(
-            title = stringResource(R.string.nav_library),
-            subtitle = ready?.let { pluralStringResource(R.plurals.library_count_of, it.videos.size, it.videos.size, it.total) },
-            actions = {
-                IconButton(onClick = onOpenPlaylists) {
-                    Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, stringResource(R.string.playlists_title))
-                }
-                IconButton(onClick = onOpenQueue) {
-                    Icon(Icons.Rounded.AutoAwesomeMotion, stringResource(R.string.qq_title))
-                }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.nav_library), style = MaterialTheme.typography.displaySmall, color = p.textPrimary)
                 if (ready != null) {
-                    Box {
-                        IconButton(onClick = { sortOpen = true }) {
-                            Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.cd_sort))
-                        }
-                        DropdownMenu(sortOpen, onDismissRequest = { sortOpen = false }) {
-                            SortField.entries.forEach { field ->
-                                val current = ready.query.sort
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(field.labelRes())) },
-                                    trailingIcon = {
-                                        if (current.field == field) {
-                                            Text(stringResource(if (current.descending) R.string.sort_desc else R.string.sort_asc))
-                                        }
-                                    },
-                                    onClick = { viewModel.setSort(field); sortOpen = false },
-                                )
-                            }
+                    val bytes = remember(ready.videos) { ready.videos.sumOf { it.facts.sizeBytes ?: 0L } }
+                    Text(
+                        pluralStringResource(R.plurals.library_header_count, ready.videos.size, ready.videos.size, Formatters.bytes(bytes)),
+                        style = MaterialTheme.typography.bodyMedium, color = p.textSecondary,
+                    )
+                }
+            }
+            IconButton(onClick = { searching = !searching; if (!searching) viewModel.setText("") }) {
+                Icon(Icons.Rounded.Search, stringResource(R.string.library_search_hint), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+            }
+            if (ready != null) {
+                val grid = ready.layout == LibraryLayout.GRID || ready.layout == LibraryLayout.POSTERS
+                IconButton(onClick = { viewModel.setLayout(if (grid) LibraryLayout.LIST else LibraryLayout.GRID) }) {
+                    Icon(
+                        if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                        stringResource(R.string.cd_layout), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium),
+                    )
+                }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.sheet_more), tint = p.textPrimary, modifier = Modifier.size(IconSizes.Medium))
+                    }
+                    DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.cd_sort)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) },
+                            onClick = { menuOpen = false; sortOpen = true },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.cd_layout)) },
+                            leadingIcon = { Icon(Icons.Rounded.GridView, null) },
+                            onClick = { menuOpen = false; layoutOpen = true },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.playlists_title)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null) },
+                            onClick = { menuOpen = false; onOpenPlaylists() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.qq_title)) },
+                            leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMotion, null) },
+                            onClick = { menuOpen = false; onOpenQueue() },
+                        )
+                    }
+                    DropdownMenu(sortOpen, onDismissRequest = { sortOpen = false }) {
+                        SortField.entries.forEach { field ->
+                            val current = ready.query.sort
+                            DropdownMenuItem(
+                                text = { Text(stringResource(field.labelRes())) },
+                                trailingIcon = {
+                                    if (current.field == field) {
+                                        Text(stringResource(if (current.descending) R.string.sort_desc else R.string.sort_asc))
+                                    }
+                                },
+                                onClick = { viewModel.setSort(field); sortOpen = false },
+                            )
                         }
                     }
-                    Box {
-                        IconButton(onClick = { layoutOpen = true }) {
-                            Icon(Icons.Rounded.GridView, stringResource(R.string.cd_layout))
-                        }
-                        DropdownMenu(layoutOpen, onDismissRequest = { layoutOpen = false }) {
-                            LibraryLayout.entries.forEach { layout ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(layout.labelRes())) },
-                                    trailingIcon = { if (ready.layout == layout) Icon(Icons.Rounded.Check, null) },
-                                    onClick = { viewModel.setLayout(layout); layoutOpen = false },
-                                )
-                            }
+                    DropdownMenu(layoutOpen, onDismissRequest = { layoutOpen = false }) {
+                        LibraryLayout.entries.forEach { layout ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(layout.labelRes())) },
+                                trailingIcon = { if (ready.layout == layout) Icon(Icons.Rounded.Check, null) },
+                                onClick = { viewModel.setLayout(layout); layoutOpen = false },
+                            )
                         }
                     }
                 }
-            },
-        )
+            }
+        }
         when (val s = state) {
             LibraryUiState.Loading -> LoadingState()
             LibraryUiState.NoAccess -> NoAccessState()
-            is LibraryUiState.Ready -> LibraryContent(s, viewModel, onOpenDetails, onPlay)
+            is LibraryUiState.Ready -> LibraryContent(s, viewModel, searching || s.query.filter.text.isNotEmpty(), onOpenDetails, onPlay)
         }
     }
 }
@@ -139,51 +183,46 @@ fun LibraryScreen(
 private fun LibraryContent(
     s: LibraryUiState.Ready,
     vm: LibraryViewModel,
+    showSearch: Boolean,
     onOpenDetails: (Long) -> Unit,
     onPlay: (List<LibraryVideo>, Int) -> Unit,
 ) {
     val p = LocalPalette.current
+    val actions = LocalVideoActions.current
+    val bottom = LocalBottomInset.current + 16.dp
     Column(Modifier.fillMaxSize()) {
         if (s.partial) PartialAccessBanner()
-        OutlinedTextField(
-            value = s.query.filter.text,
-            onValueChange = vm::setText,
-            placeholder = { Text(stringResource(R.string.library_search_hint)) },
-            singleLine = true,
-            trailingIcon = {
-                if (s.query.filter.text.isNotEmpty()) {
-                    IconButton(onClick = { vm.setText("") }) { Icon(Icons.Rounded.Clear, stringResource(R.string.cd_clear)) }
-                }
-            },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (s.query.filter.activeCount > 0) {
-                item {
-                    FilterChip(
-                        selected = false,
-                        onClick = vm::clearFilters,
-                        label = { Text(stringResource(R.string.library_clear_filters)) },
-                        leadingIcon = { Icon(Icons.Rounded.FilterAltOff, null) },
-                    )
-                }
+        if (showSearch) {
+            OutlinedTextField(
+                value = s.query.filter.text,
+                onValueChange = vm::setText,
+                placeholder = { Text(stringResource(R.string.library_search_hint)) },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                trailingIcon = {
+                    if (s.query.filter.text.isNotEmpty()) {
+                        IconButton(onClick = { vm.setText("") }) { Icon(Icons.Rounded.Clear, stringResource(R.string.cd_clear)) }
+                    }
+                },
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                PillChip(stringResource(R.string.discover_view_all), selected = s.query.filter.activeCount == 0, onClick = vm::clearFilters)
             }
             items(QuickFilter.entries.toList()) { f ->
-                FilterChip(
-                    selected = f in s.active,
-                    onClick = { vm.toggle(f) },
-                    label = { Text(stringResource(f.labelRes())) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = p.accent.copy(alpha = 0.2f)),
-                )
+                PillChip(stringResource(f.labelRes()), selected = f in s.active, onClick = { vm.toggle(f) })
             }
             s.query.filter.folders.firstOrNull()?.let { folder ->
                 item {
-                    FilterChip(
-                        selected = true,
-                        onClick = { vm.setFolder(null) },
-                        label = { Text(folder.ifEmpty { stringResource(R.string.library_no_folder) }) },
-                        trailingIcon = { Icon(Icons.Rounded.Clear, stringResource(R.string.cd_clear)) },
+                    PillChip(
+                        folder.ifEmpty { stringResource(R.string.library_no_folder) },
+                        selected = true, onClick = { vm.setFolder(null) }, leading = Icons.Rounded.Clear,
                     )
                 }
             }
@@ -218,18 +257,21 @@ private fun LibraryContent(
         }
         val play: (Int) -> Unit = { i -> onPlay(s.videos, i) }
         when (s.layout) {
-            LibraryLayout.GRID -> VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, play, onOpenDetails)
-            LibraryLayout.POSTERS -> VideoGrid(s.videos, minWidth = 120, aspect = 2f / 3f, showMeta = false, play, onOpenDetails)
-            LibraryLayout.LIST, LibraryLayout.COMPACT -> LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            LibraryLayout.GRID -> VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions)
+            LibraryLayout.POSTERS -> VideoGrid(s.videos, minWidth = 120, aspect = 2f / 3f, showMeta = false, bottom, play, actions)
+            LibraryLayout.LIST, LibraryLayout.COMPACT -> LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = bottom)) {
                 items(s.videos.size, key = { s.videos[it].id }) { i ->
                     val v = s.videos[i]
-                    VideoRow(v, onClick = { play(i) }, onLongClick = { onOpenDetails(v.id) }, compact = s.layout == LibraryLayout.COMPACT)
+                    VideoRow(
+                        v, onClick = { play(i) }, onLongClick = { actions(v) },
+                        compact = s.layout == LibraryLayout.COMPACT, onMore = { actions(v) },
+                    )
                 }
             }
             LibraryLayout.FOLDERS -> if (s.query.filter.folders.isEmpty()) {
-                FolderGrid(s.folders, onOpen = vm::setFolder)
+                FolderGrid(s.folders, bottom, onOpen = vm::setFolder)
             } else {
-                VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, play, onOpenDetails)
+                VideoGrid(s.videos, minWidth = 168, aspect = 16f / 9f, showMeta = true, bottom, play, actions)
             }
         }
     }
@@ -241,28 +283,29 @@ private fun VideoGrid(
     minWidth: Int,
     aspect: Float,
     showMeta: Boolean,
+    bottom: Dp,
     onPlay: (Int) -> Unit,
-    onOpenDetails: (Long) -> Unit,
+    onMore: (LibraryVideo) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minWidth.dp),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(videos.size, key = { videos[it].id }) { i ->
             val v = videos[i]
-            VideoCard(v, onClick = { onPlay(i) }, onLongClick = { onOpenDetails(v.id) }, aspect = aspect, showMeta = showMeta)
+            VideoCard(v, onClick = { onPlay(i) }, onLongClick = { onMore(v) }, aspect = aspect, showMeta = showMeta)
         }
     }
 }
 
 @Composable
-private fun FolderGrid(folders: List<FolderSummary>, onOpen: (String) -> Unit) {
+private fun FolderGrid(folders: List<FolderSummary>, bottom: Dp, onOpen: (String) -> Unit) {
     val p = LocalPalette.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(168.dp),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
