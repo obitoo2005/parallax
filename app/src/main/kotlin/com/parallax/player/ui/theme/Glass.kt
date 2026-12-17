@@ -176,6 +176,9 @@ fun Modifier.glassSurface(
                         translate(-offset.x + pad, -offset.y + pad) { drawLayer(src) }
                     }
                     blurLayer.topLeft = androidx.compose.ui.unit.IntOffset(-pad, -pad)
+                    // The recorded screen has no background of its own, so lay the app's background
+                    // first: otherwise the sharp page underneath shows straight through the glass.
+                    drawOutline(outline, palette.background)
                     clipPath(clip) { drawLayer(blurLayer) }
                     if (edgeLayer != null) {
                         val cx = pad + size.width / 2f
