@@ -215,9 +215,9 @@ private fun GlassPill(
             .border(1.dp, if (selected) Color.Transparent else p.textPrimary.copy(alpha = 0.12f), shape)
             .clickable(interactionSource = press, indication = ripple(), enabled = enabled, onClick = onClick)
             .semantics { this.selected = selected; this.role = role }
-            .heightIn(min = 36.dp)
+            .heightIn(min = 34.dp)
             .alpha(if (enabled) 1f else 0.4f)
-            .padding(horizontal = 15.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

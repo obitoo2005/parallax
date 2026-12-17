@@ -85,7 +85,7 @@ internal fun ColumnScope.AudioPanel(state: PlaybackUiState, settings: AppSetting
             },
             style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 4.dp),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(-100, -10, 10, 100).forEach { step ->
                 FilterChip(
                     selected = false,
@@ -105,7 +105,7 @@ internal fun ColumnScope.AudioPanel(state: PlaybackUiState, settings: AppSetting
         Text(stringResource(R.string.audio_delay_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
 
         Text(stringResource(R.string.audio_dynamics), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
                 com.parallax.core.audio.DynamicsMode.OFF to R.string.audio_dynamics_off,
                 com.parallax.core.audio.DynamicsMode.LEVEL to R.string.audio_dynamics_level,
@@ -146,7 +146,7 @@ internal fun ColumnScope.AudioPanel(state: PlaybackUiState, settings: AppSetting
         } else {
             ToggleRow(stringResource(R.string.audio_eq_on), settings.eqEnabled) { on -> vm.updateSettings { it.copy(eqEnabled = on) } }
             if (fx.presets.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     fx.presets.forEachIndexed { i, name ->
                         FilterChip(
                             selected = false,

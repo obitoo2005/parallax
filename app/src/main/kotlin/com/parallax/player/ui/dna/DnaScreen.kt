@@ -4,6 +4,7 @@ import com.parallax.player.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -139,7 +140,7 @@ private fun RuleDialog(initial: DnaRuleEntity, folders: List<String>, onDismiss:
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.dna_applies_to), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         DnaMatchType.FOLDER to R.string.dna_match_folder, DnaMatchType.ORIENTATION to R.string.dna_match_orientation,
                         DnaMatchType.LONGER_THAN to R.string.dna_match_longer, DnaMatchType.SHORTER_THAN to R.string.dna_match_shorter,
@@ -153,10 +154,14 @@ private fun RuleDialog(initial: DnaRuleEntity, folders: List<String>, onDismiss:
                 when (r.matchType) {
                     DnaMatchType.FOLDER -> if (folders.isEmpty()) {
                         Text(stringResource(R.string.dna_no_folders), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
-                    } else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        folders.forEach { f -> FilterChip(r.matchValue == f, { r = r.copy(matchValue = f) }, label = { Text(f) }) }
+                    } else Row(
+                        // One sideways-scrolling line, so a phone with many folders doesn't push the rest of the rule off screen.
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        folders.forEach { f -> FilterChip(r.matchValue == f, { r = r.copy(matchValue = f) }, label = { Text(f, maxLines = 1, softWrap = false) }) }
                     }
-                    DnaMatchType.ORIENTATION -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DnaMatchType.ORIENTATION -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(Orientation.PORTRAIT to R.string.qq_portrait, Orientation.LANDSCAPE to R.string.qq_landscape).forEach { (o, label) ->
                             FilterChip(r.matchValue == o.name, { r = r.copy(matchValue = o.name) }, label = { Text(stringResource(label)) })
                         }
@@ -169,7 +174,7 @@ private fun RuleDialog(initial: DnaRuleEntity, folders: List<String>, onDismiss:
                     else -> OutlinedTextField(r.matchValue, { r = r.copy(matchValue = it) }, singleLine = true, label = { Text(stringResource(R.string.dna_name_hint)) })
                 }
                 Text(stringResource(R.string.dna_speed), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(null, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { sp ->
                         FilterChip(r.speed == sp, { r = r.copy(speed = sp) }, label = { Text(sp?.let { "$it×" } ?: stringResource(R.string.dna_no_change)) })
                     }
@@ -199,7 +204,7 @@ private fun RuleDialog(initial: DnaRuleEntity, folders: List<String>, onDismiss:
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TriChips(value: Boolean?, yes: Int, no: Int, onChange: (Boolean?) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterChip(value == null, { onChange(null) }, label = { Text(stringResource(R.string.dna_no_change)) })
         FilterChip(value == true, { onChange(true) }, label = { Text(stringResource(yes)) })
         FilterChip(value == false, { onChange(false) }, label = { Text(stringResource(no)) })

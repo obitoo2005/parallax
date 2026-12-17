@@ -184,7 +184,11 @@ fun Modifier.glassSurface(
                         val cx = pad + size.width / 2f
                         val cy = pad + size.height / 2f
                         edgeLayer.record(size = IntSize(w.coerceAtLeast(1), h.coerceAtLeast(1))) {
-                            scale(1.14f, pivot = Offset(cx, cy)) {
+                            // Magnify each way by about the rim's width, so a long bar doesn't pull a far-off
+                            // patch of the picture to its ends.
+                            val sx = (1f + 1.6f * bezelPx / size.width).coerceAtMost(1.14f)
+                            val sy = (1f + 1.6f * bezelPx / size.height).coerceAtMost(1.14f)
+                            scale(sx, sy, pivot = Offset(cx, cy)) {
                                 translate(-offset.x + pad, -offset.y + pad) { drawLayer(src) }
                             }
                         }

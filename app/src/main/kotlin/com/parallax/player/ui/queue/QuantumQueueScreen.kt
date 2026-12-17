@@ -71,21 +71,21 @@ fun QuantumQueueScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Label(stringResource(R.string.qq_time))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(null, 15 * MIN, 30 * MIN, 60 * MIN, 90 * MIN, 120 * MIN).forEach { ms ->
                             FilterChip(rules.stopAfterMs == ms, { viewModel.update { it.copy(stopAfterMs = ms) } },
                                 label = { Text(if (ms == null) stringResource(R.string.qq_any) else Formatters.duration(ms)) })
                         }
                     }
                     Label(stringResource(R.string.qq_count))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(null, 5, 10, 20, 50).forEach { n ->
                             FilterChip(rules.maxCount == n, { viewModel.update { it.copy(maxCount = n) } },
                                 label = { Text(n?.toString() ?: stringResource(R.string.qq_any)) })
                         }
                     }
                     Label(stringResource(R.string.qq_length))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         val options = listOf<Triple<Int, Long?, Long?>>(
                             Triple(R.string.qq_any, null, null),
                             Triple(R.string.qq_under_1, MIN, null),
@@ -99,14 +99,14 @@ fun QuantumQueueScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit, viewModel: 
                         }
                     }
                     Label(stringResource(R.string.qq_orientation))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(null to R.string.qq_any, Orientation.LANDSCAPE to R.string.qq_landscape, Orientation.PORTRAIT to R.string.qq_portrait).forEach { (o, label) ->
                             FilterChip(rules.orientation == o, { viewModel.update { it.copy(orientation = o) } }, label = { Text(stringResource(label)) })
                         }
                     }
                     if (pv.folders.size > 1) {
                         Label(stringResource(R.string.qq_folders))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             pv.folders.forEach { f ->
                                 val on = f in rules.folders
                                 FilterChip(on, { viewModel.update { it.copy(folders = if (on) it.folders - f else it.folders + f) } }, label = { Text(f) })

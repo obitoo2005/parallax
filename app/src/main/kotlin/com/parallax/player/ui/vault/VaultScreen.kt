@@ -186,7 +186,7 @@ private fun SetUpView(busy: Boolean, vm: VaultViewModel) {
         Text(stringResource(R.string.vault_intro), style = MaterialTheme.typography.bodyMedium, color = p.textPrimary)
         Text(stringResource(R.string.vault_intro_encrypt), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
         Text(stringResource(R.string.vault_intro_loss), style = MaterialTheme.typography.bodySmall, color = p.textPrimary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SecretKind.entries.forEach { k ->
                 FilterChip(selected = kind == k, onClick = { kind = k; first = ""; second = "" }, label = {
                     Text(stringResource(if (k == SecretKind.PIN) R.string.vault_kind_pin else R.string.vault_kind_password))
@@ -319,7 +319,7 @@ private fun UnlockedView(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
             HorizontalDivider(color = p.hairline, modifier = Modifier.padding(vertical = 12.dp))
             Text(stringResource(R.string.vault_settings), style = MaterialTheme.typography.titleMedium, color = p.textPrimary)
             Text(stringResource(R.string.vault_timeout), style = MaterialTheme.typography.bodyMedium, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0 to R.string.vault_timeout_now, 60 to R.string.vault_timeout_1m, 300 to R.string.vault_timeout_5m, 900 to R.string.vault_timeout_15m).forEach { (sec, label) ->
                     FilterChip(selected = prefs.lockTimeoutSec == sec, onClick = { vm.setTimeout(sec) }, label = { Text(stringResource(label)) })
                 }
@@ -401,7 +401,7 @@ private fun ChangeSecretDialog(vm: VaultViewModel, onDone: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = if (oldKind == SecretKind.PIN) KeyboardType.NumberPassword else KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SecretKind.entries.forEach { k ->
                         FilterChip(selected = kind == k, onClick = { kind = k; new = ""; repeat = "" }, label = {
                             Text(stringResource(if (k == SecretKind.PIN) R.string.vault_kind_pin else R.string.vault_kind_password))

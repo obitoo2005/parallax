@@ -136,13 +136,13 @@ internal fun ColumnScope.PicturePanel(state: PlaybackUiState, vm: PlayerViewMode
         }
 
         Text(stringResource(R.string.picture_look), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ColorMode.entries.forEach { m ->
                 FilterChip(selected = a.mode == m, onClick = { c.setPicture(a.copy(mode = m)) }, label = { Text(stringResource(m.labelRes())) })
             }
         }
         Text(stringResource(R.string.picture_assist), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ColorAssist.entries.forEach { m ->
                 FilterChip(selected = a.assist == m, onClick = { c.setPicture(a.copy(assist = m)) }, label = { Text(stringResource(m.labelRes())) })
             }

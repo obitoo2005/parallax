@@ -625,9 +625,21 @@ private fun Controls(
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         val clearOfBars = androidx.compose.foundation.layout.WindowInsets.safeDrawing
             .union(androidx.compose.foundation.layout.WindowInsets.systemBarsIgnoringVisibility)
-        Column(Modifier.fillMaxSize().windowInsetsPadding(clearOfBars)) {
-            // Top bar
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // In landscape the status bar is hidden and its space is free, so the top row sits near the
+        // top edge; only the camera cutout and the navigation bar are kept clear.
+        val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        val insets = if (landscape) {
+            androidx.compose.foundation.layout.WindowInsets.displayCutout
+                .union(androidx.compose.foundation.layout.WindowInsets.navigationBarsIgnoringVisibility)
+        } else clearOfBars
+        val sidePad = if (landscape) 20.dp else 12.dp
+        Column(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
+            // Top bar: on one line, inset from the top and sides by the same amount as the bottom bar.
+            Row(
+                Modifier.fillMaxWidth().padding(start = sidePad, end = sidePad, top = if (landscape) 12.dp else 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 GlassCircle(AppIcons.ArrowBack, stringResource(R.string.cd_back), 44.dp, 22.dp, onBack)
                 Text(
                     state.title,
@@ -699,7 +711,7 @@ private fun Controls(
                 // One even slot per button, every icon the same outlined style and size, so the bar
                 // fits a narrow phone without cutting off the last buttons.
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = sidePad, vertical = 10.dp)
                         .glassSurface(Palettes.Player, RoundedCornerShape(28.dp), fallbackTint = 0.42f)
                         .height(52.dp)
                         .padding(horizontal = 4.dp),

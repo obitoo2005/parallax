@@ -307,7 +307,7 @@ fun PlaybackSettingsScreen(onBack: () -> Unit, viewModel: SpaceViewModel = hiltV
         val s: AppSettings = settings ?: return@SubPage LoadingState()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Section(stringResource(R.string.settings_controls))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ControlMode.entries.forEach { m ->
                     FilterChip(selected = s.controlMode == m, onClick = { viewModel.update { it.copy(controlMode = m) } }, label = { Text(stringResource(m.labelRes())) })
                 }

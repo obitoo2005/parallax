@@ -150,7 +150,7 @@ private fun SmartSection(
         val offers = com.parallax.core.library.SmartPlaylists.suggestions.filter { it.id !in saved }
         if (offers.isNotEmpty()) {
             Text(stringResource(R.string.smart_suggestions), style = MaterialTheme.typography.labelLarge, color = p.textSecondary)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 offers.forEach { sp ->
                     val name = suggestionNameRes(sp.id)?.let { stringResource(it) } ?: sp.name
                     com.parallax.player.ui.components.glass.AssistChip(

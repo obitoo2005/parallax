@@ -233,7 +233,7 @@ private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings,
     val p = LocalPalette.current
     PanelTitle(stringResource(R.string.panel_more))
     Text(stringResource(R.string.more_control_mode), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ControlMode.entries.forEach { m ->
             FilterChip(
                 selected = settings.controlMode == m,

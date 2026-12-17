@@ -65,7 +65,7 @@ internal fun ColumnScope.ShadowRoomPanel(state: PlaybackUiState, settings: AppSe
     }
 
     Text(stringResource(R.string.shadow_dnd), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(ShadowDnd.OFF to R.string.shadow_dnd_off, ShadowDnd.PRIORITY to R.string.shadow_dnd_priority, ShadowDnd.ALARMS to R.string.shadow_dnd_alarms).forEach { (v, res) ->
             FilterChip(selected = settings.shadowDnd == v, onClick = { vm.updateSettings { it.copy(shadowDnd = v) } }, label = { Text(stringResource(res)) })
         }
@@ -86,7 +86,7 @@ internal fun ColumnScope.ShadowRoomPanel(state: PlaybackUiState, settings: AppSe
     }
 
     Text(stringResource(R.string.shadow_end_after), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterChip(selected = state.sleepAtMs == null, onClick = { vm.controller.setSleepTimer(null) }, label = { Text(stringResource(R.string.shadow_end_off)) })
         END_AFTER.forEach { m ->
             FilterChip(selected = false, onClick = { vm.controller.setSleepTimer(m) }, label = { Text(stringResource(R.string.shadow_minutes, m)) })

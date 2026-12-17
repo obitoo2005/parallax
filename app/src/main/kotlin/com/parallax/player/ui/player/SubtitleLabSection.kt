@@ -47,7 +47,7 @@ internal fun SubtitleLabSection(dialogue: DialogueState, vm: PlayerViewModel, on
             style = MaterialTheme.typography.bodyMedium, color = p.textPrimary, modifier = Modifier.padding(top = 4.dp),
         )
         Text(stringResource(R.string.sublab_delay_hint), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(-1000L, -100L, 100L, 1000L).forEach { step ->
                 OutlinedButton(onClick = { vm.setSubtitleDelay(lab.delayMs + step) }) {
                     Text("%+.1f".format(step / 1000f))
@@ -56,7 +56,7 @@ internal fun SubtitleLabSection(dialogue: DialogueState, vm: PlayerViewModel, on
             if (lab.delayMs != 0L) TextButton(onClick = { vm.setSubtitleDelay(0) }) { Text(stringResource(R.string.sublab_reset)) }
         }
         Text(stringResource(R.string.sublab_speed), style = MaterialTheme.typography.bodyMedium, color = p.textPrimary, modifier = Modifier.padding(top = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SPEED_FIXES.forEach { (factor, label) ->
                 FilterChip(selected = lab.speedFactor == factor, onClick = { vm.setSubtitleSpeed(factor) }, label = { Text(stringResource(label)) })
             }
