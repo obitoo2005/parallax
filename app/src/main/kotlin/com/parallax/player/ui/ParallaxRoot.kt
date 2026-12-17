@@ -201,6 +201,9 @@ private fun AppShell(appViewModel: AppViewModel) {
     }
 
     val backdrop = remember { com.parallax.player.ui.theme.BackdropState() }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.parallax.player.ui.theme.AppIcons.warmUp() }
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var overlayHeight by remember { mutableStateOf(0.dp) }
     var sheetVideo by remember { mutableStateOf<com.parallax.player.data.repo.LibraryVideo?>(null) }
@@ -243,8 +246,9 @@ private fun AppShell(appViewModel: AppViewModel) {
                 // Everything here is what the bars and sheets see through.
                 Box(
                     Modifier.fillMaxSize()
-                        .backdropSource(backdrop)
-                        .then(if (sheetVideo != null && com.parallax.player.ui.theme.BlurSupported) Modifier.blur(14.dp) else Modifier),
+                        // No blur of the whole screen when the actions sheet opens: switching it on cost a
+                        // dropped frame at the start of the slide. The sheet's own glass blurs what's behind it.
+                        .backdropSource(backdrop),
                 ) {
                     val motion = rememberScreenMotion()
                     CompositionLocalProvider(com.parallax.player.ui.components.LocalBottomInset provides overlayHeight) {

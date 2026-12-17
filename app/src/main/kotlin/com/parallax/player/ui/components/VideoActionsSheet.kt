@@ -11,6 +11,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -114,17 +115,18 @@ fun VideoActionsSheet(video: LibraryVideo?, onDismiss: () -> Unit, handlers: Vid
     if (video != null) BackHandler(onBack = onDismiss)
 
     Box(Modifier.fillMaxSize()) {
-        AnimatedVisibility(video != null, enter = fadeIn(tween(if (reduce) 0 else 200)), exit = fadeOut(tween(if (reduce) 0 else 180))) {
+        AnimatedVisibility(video != null, enter = fadeIn(tween(if (reduce) 0 else 220)), exit = fadeOut(tween(if (reduce) 0 else 200))) {
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (p.isLight) 0.18f else 0.40f))
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (p.isLight) 0.24f else 0.45f))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             )
         }
         AnimatedVisibility(
             video != null,
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(tween(if (reduce) 0 else 320)) { it } + fadeIn(tween(if (reduce) 0 else 160)),
-            exit = slideOutVertically(tween(if (reduce) 0 else 220)) { it } + fadeOut(tween(if (reduce) 0 else 200)),
+            // A soft spring, as Apple's sheets rise: quick at first, settling gently, no bounce.
+            enter = if (reduce) fadeIn(tween(0)) else slideInVertically(spring(dampingRatio = 0.9f, stiffness = 420f)) { it } + fadeIn(tween(120)),
+            exit = if (reduce) fadeOut(tween(0)) else slideOutVertically(spring(dampingRatio = 1f, stiffness = 600f)) { it } + fadeOut(tween(160, delayMillis = 60)),
         ) {
             val v = last ?: return@AnimatedVisibility
             var dragged by remember { mutableStateOf(0f) }
@@ -134,7 +136,7 @@ fun VideoActionsSheet(video: LibraryVideo?, onDismiss: () -> Unit, handlers: Vid
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 10.dp)
-                    .glassSurface(p, RoundedCornerShape(30.dp), blur = 22.dp, elevation = 24.dp)
+                    .glassSurface(p, RoundedCornerShape(30.dp), blur = 28.dp, elevation = 24.dp)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragEnd = { if (dragged > 120f) onDismiss(); dragged = 0f },

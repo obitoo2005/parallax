@@ -128,7 +128,8 @@ fun Modifier.glassSurface(
             } else null
             // Android 12 has no shaders for effects, so the bent rim is drawn from a second copy of the
             // backdrop, magnified around the middle and faded in towards the edge in a few soft steps.
-            val edgeLayer = if (blurLayer != null && Build.VERSION.SDK_INT < 33) obtainGraphicsLayer().apply {
+            // Only on small glass (bars, buttons): on a whole sheet the extra blurred copy cost frames as it slid up.
+            val edgeLayer = if (blurLayer != null && Build.VERSION.SDK_INT < 33 && minOf(size.width, size.height) < 140.dp.toPx()) obtainGraphicsLayer().apply {
                 renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx * 1.4f + 1f, blurPx * 1.4f + 1f, androidx.compose.ui.graphics.TileMode.Clamp)
             } else null
             val edgeRings = if (edgeLayer != null) (1..3).map { step ->
