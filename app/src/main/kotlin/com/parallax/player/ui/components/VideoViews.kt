@@ -158,9 +158,10 @@ fun VideoCard(
             if (video.facts.favorite) {
                 Icon(
                     Icons.Rounded.Star, null, tint = p.accent,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).size(16.dp),
                 )
-            }            if (onMore != null && selected == null) {
+            }
+            if (onMore != null && selected == null) {
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp).clip(androidx.compose.foundation.shape.CircleShape)
                         .clickable(onClick = onMore)
