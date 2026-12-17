@@ -57,7 +57,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -201,7 +200,7 @@ private fun AppShell(appViewModel: AppViewModel) {
     val onPlayer = destination?.hasRoute(PlayerRoute::class) == true
     val activity = LocalActivity.current
     val feedback = LocalFeedback.current
-    SideEffect {
+    LaunchedEffect(activity, onPlayer, palette.isLight) {
         activity?.window?.let { window ->
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = !onPlayer && palette.isLight
@@ -398,6 +397,8 @@ private fun AppShell(appViewModel: AppViewModel) {
 }
 
 private fun NavHostController.navigateTop(top: TopDestination) {
+    // Reselecting the visible tab must not save and restore the same navigation stack.
+    if (currentDestination?.hasRoute(top.route::class) == true) return
     navigate(top.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

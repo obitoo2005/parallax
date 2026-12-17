@@ -15,7 +15,6 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
@@ -198,6 +197,11 @@ class PlayerController @Inject constructor(
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var ticker: Job? = null
     private var listenerAttached = false
+    private var displayedTracks: Tracks? = null
+    private var audioOptions: List<TrackOption> = emptyList()
+    private var textOptions: List<TrackOption> = emptyList()
+    private var displayedQueue: List<QueueEntry>? = null
+    private var queueTitles: List<String> = emptyList()
 
     /** Set by the video surface when it can capture frames (TextureView). */
     @Volatile var frameGrabber: (() -> Bitmap?)? = null
@@ -329,8 +333,6 @@ class PlayerController @Inject constructor(
             _state.update { it.copy(error = describe(error)) }
         }
 
-        override fun onVideoSizeChanged(videoSize: VideoSize) = publish()
-        override fun onTracksChanged(tracks: Tracks) = publish()
     }
 
     private val analytics = object : AnalyticsListener {
@@ -391,21 +393,28 @@ class PlayerController @Inject constructor(
         val s = settings.value
         val index = startIndex.coerceIn(0, entries.lastIndex)
         val first = entries[index]
-        val resumeAt = first.startMs ?: if (s.resumePlayback && first.videoId != null) {
-            withContext(Dispatchers.IO) { stateDao.get(first.videoId) }?.takeIf { !it.completed }?.positionMs ?: 0L
-        } else 0L
-        // Subtitles remembered for a video come back automatically.
-        val withSubs = withContext(Dispatchers.IO) {
-            entries.map { e ->
-                if (e.subtitleUri != null || e.videoId == null) e
-                else e.copy(subtitleUri = stateDao.get(e.videoId)?.subtitleUri?.let(Uri::parse))
+        val (withSubs, resumeAt, mediaItems) = withContext(Dispatchers.IO) {
+            val resume = first.startMs ?: if (s.resumePlayback && first.videoId != null) {
+                stateDao.get(first.videoId)?.takeIf { !it.completed }?.positionMs ?: 0L
+            } else 0L
+            // Batch subtitle lookups below SQLite's bind limit and retrieve only the needed fields.
+            // A large folder should not need one Room round trip per video before playback opens.
+            val ids = entries.mapNotNull { e -> e.videoId.takeIf { e.subtitleUri == null } }.distinct()
+            val subtitles = ids.chunked(400).flatMap { stateDao.rememberedSubtitles(it) }
+                .associate { it.videoId to it.subtitleUri }
+            val prepared = entries.map { e ->
+                val sub = if (e.subtitleUri == null) subtitles[e.videoId] else null
+                if (sub == null) e else e.copy(subtitleUri = Uri.parse(sub))
             }
+            // Subtitle MIME detection can call a document provider. Keep it off the UI thread.
+            val mimeTypes = mutableMapOf<Uri, String>()
+            Triple(prepared, resume, prepared.map { it.toMediaItem(mimeTypes) })
         }
+        val firstPicture = withContext(Dispatchers.IO) { pictureFor(first.videoId) }
         queue = withSubs
         countedOpenFor = -1
-        val firstPicture = withContext(Dispatchers.IO) { pictureFor(first.videoId) }
         preparePictureChain(firstPicture.first)
-        player.setMediaItems(withSubs.map { it.toMediaItem() }, index, resumeAt)
+        player.setMediaItems(mediaItems, index, resumeAt)
         player.prepare()
         player.playWhenReady = true
         clearAb()
@@ -458,7 +467,7 @@ class PlayerController @Inject constructor(
         }
     }
 
-    private fun QueueEntry.toMediaItem(): MediaItem {
+    private fun QueueEntry.toMediaItem(subtitleTypes: MutableMap<Uri, String>? = null): MediaItem {
         val builder = MediaItem.Builder()
             .setUri(uri)
             .setMediaId(videoId?.toString() ?: uri.toString())
@@ -467,7 +476,7 @@ class PlayerController @Inject constructor(
             builder.setSubtitleConfigurations(
                 listOf(
                     MediaItem.SubtitleConfiguration.Builder(sub)
-                        .setMimeType(subtitleMime(sub))
+                        .setMimeType(subtitleTypes?.getOrPut(sub) { subtitleMime(sub) } ?: subtitleMime(sub))
                         .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
                         .setLabel(context.getString(com.parallax.player.R.string.subtitle_external))
                         .build(),
@@ -563,7 +572,7 @@ class PlayerController @Inject constructor(
         if (player.playbackState == Player.STATE_ENDED) {
             player.seekTo(0)
             player.play()
-        } else if (player.isPlaying) player.pause() else {
+        } else if (player.playWhenReady) player.pause() else {
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
             player.play()
         }
@@ -793,6 +802,15 @@ class PlayerController @Inject constructor(
         val p = player
         val entry = currentEntry()
         val tracks = p.currentTracks
+        if (displayedTracks != tracks) {
+            displayedTracks = tracks
+            audioOptions = trackOptions(tracks, C.TRACK_TYPE_AUDIO)
+            textOptions = trackOptions(tracks, C.TRACK_TYPE_TEXT)
+        }
+        if (displayedQueue !== queue) {
+            displayedQueue = queue
+            queueTitles = queue.map { it.title }
+        }
         _state.update { old ->
             old.copy(
                 hasMedia = p.mediaItemCount > 0,
@@ -814,9 +832,9 @@ class PlayerController @Inject constructor(
                 pixelRatio = p.videoSize.pixelWidthHeightRatio,
                 queueIndex = p.currentMediaItemIndex,
                 queueSize = p.mediaItemCount,
-                queueTitles = queue.map { it.title },
-                audioTracks = trackOptions(tracks, C.TRACK_TYPE_AUDIO),
-                textTracks = trackOptions(tracks, C.TRACK_TYPE_TEXT),
+                queueTitles = queueTitles,
+                audioTracks = audioOptions,
+                textTracks = textOptions,
                 textDisabled = p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT),
             )
         }

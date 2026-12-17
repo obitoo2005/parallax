@@ -1,12 +1,9 @@
 package com.parallax.player.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,10 +64,10 @@ private fun GlassNavItem(top: TopDestination, selected: Boolean, onClick: () -> 
     val p = LocalPalette.current
     val feedback = LocalFeedback.current
     val reduce = LocalReduceMotion.current
-    val tint by animateColorAsState(if (selected) p.onAccent else p.textPrimary, tween(if (reduce) 0 else 180), label = "navTint")
+    val tint by animateColorAsState(if (selected) p.onAccent else p.textPrimary, tween(if (reduce) 0 else 100), label = "navTint")
     val pill by animateFloatAsState(
         if (selected) 1f else 0f,
-        if (reduce) tween(0) else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        tween(if (reduce) 0 else 100),
         label = "navPill",
     )
     Column(
@@ -79,9 +75,9 @@ private fun GlassNavItem(top: TopDestination, selected: Boolean, onClick: () -> 
             .clip(RoundedCornerShape(20.dp))
             .selectable(
                 selected = selected,
-                onClick = { if (!selected) feedback.select(); onClick() },
+                onClick = { if (!selected) { feedback.select(); onClick() } },
                 role = Role.Tab,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = null,
                 indication = ripple(bounded = true),
             )
             .padding(vertical = 6.dp),

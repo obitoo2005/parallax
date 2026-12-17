@@ -25,20 +25,13 @@ private val Settle = CubicBezierEasing(0.16f, 0.82f, 0.26f, 1f)
 private val Depart = CubicBezierEasing(0.32f, 0f, 0.68f, 0.48f)
 
 /**
- * Top-level destinations follow the order of the tabs, even on a restored stack. Nested pages
- * travel a little further. Use dp rather than screen fractions to avoid long sweeps on tablets.
+ * Refresh primary tabs without sliding two entire grids at once. Nested pages still travel a
+ * little in the reading direction, with a fixed dp offset to avoid long sweeps on tablets.
  * Leave the actual video plane in place: HDR SurfaceView is not a regular Compose layer.
  */
 class ScreenMotion(private val reduce: Boolean, private val travel: Int) {
-    private fun NavDestination.tab() = TopDestination.entries.indexOfFirst { top ->
+    private fun NavDestination.isTab() = TopDestination.entries.any { top ->
         hierarchy.any { it.hasRoute(top.route::class) }
-    }
-
-    private fun tabDistance(from: NavDestination, to: NavDestination): Int? {
-        val start = from.tab()
-        val end = to.tab()
-        if (start < 0 || end < 0) return null
-        return end.compareTo(start) * travel / 2
     }
 
     fun enter(from: NavDestination, to: NavDestination) = appear(from, to, back = false)
@@ -52,10 +45,10 @@ class ScreenMotion(private val reduce: Boolean, private val travel: Int) {
         if (from.hasRoute(PlayerRoute::class)) {
             return fadeIn(tween(150)) + scaleIn(tween(235, easing = Settle), initialScale = 0.984f)
         }
-        val tab = tabDistance(from, to)
-        val offset = tab ?: if (back) -travel / 2 else travel
-        return fadeIn(tween(if (tab != null) 125 else 160)) +
-            slideInHorizontally(tween(if (tab != null) 180 else 245, easing = Settle)) { offset }
+        if (from.isTab() && to.isTab()) return fadeIn(tween(105), initialAlpha = 0.80f)
+        val offset = if (back) -travel / 2 else travel
+        return fadeIn(tween(160)) +
+            slideInHorizontally(tween(245, easing = Settle)) { offset }
     }
 
     private fun disappear(from: NavDestination, to: NavDestination, back: Boolean): ExitTransition {
@@ -64,10 +57,9 @@ class ScreenMotion(private val reduce: Boolean, private val travel: Int) {
         if (to.hasRoute(PlayerRoute::class)) {
             return fadeOut(tween(150)) + scaleOut(tween(180, easing = Depart), targetScale = 0.984f)
         }
-        val tab = tabDistance(from, to)
-        val offset = if (tab != null) -tab else if (back) travel else -travel / 2
-        return fadeOut(tween(if (tab != null) 105 else 140)) +
-            slideOutHorizontally(tween(if (tab != null) 125 else 175, easing = Depart)) { offset }
+        if (from.isTab() && to.isTab()) return ExitTransition.None
+        val offset = if (back) travel else -travel / 2
+        return fadeOut(tween(140)) + slideOutHorizontally(tween(175, easing = Depart)) { offset }
     }
 }
 

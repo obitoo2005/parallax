@@ -12,6 +12,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -106,8 +108,6 @@ fun PlayerScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val moments by viewModel.videoMoments.collectAsStateWithLifecycle()
     val watched by viewModel.watched.collectAsStateWithLifecycle()
-    val dialogue by viewModel.dialogue.collectAsStateWithLifecycle()
-    val overlay by viewModel.overlay.collectAsStateWithLifecycle()
     val shadow by viewModel.shadow.collectAsStateWithLifecycle()
     // Private Space videos never appear in screenshots, recordings or the recent-apps preview.
     com.parallax.player.ui.vault.SecureWindow(state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME)
@@ -118,8 +118,12 @@ fun PlayerScreen(
     val feedback = LocalFeedback.current
     val accessibility = LocalAccessibilityManager.current
     val reduceMotion = LocalReduceMotion.current
-    val fadeEnter = fadeIn(tween(if (reduceMotion) 0 else 165))
-    val fadeExit = fadeOut(tween(if (reduceMotion) 0 else 130))
+    val fadeEnter = remember(reduceMotion) {
+        if (reduceMotion) EnterTransition.None else fadeIn(tween(110), initialAlpha = 0.55f)
+    }
+    val fadeExit = remember(reduceMotion) {
+        if (reduceMotion) ExitTransition.None else fadeOut(tween(100))
+    }
     val palette = LocalPalette.current
     val snackbar = remember { SnackbarHostState() }
     val c = viewModel.controller
@@ -144,9 +148,9 @@ fun PlayerScreen(
     }
 
     fun togglePlayback() {
-        // Media3 isPlaying is false while buffering even if the user requested playback.
-        if (state.playWhenReady && !state.isEnded) c.pause() else c.togglePlay()
-        feedback.toggle(!state.playWhenReady || state.isEnded)
+        val latest = c.state.value
+        feedback.toggle(!latest.playWhenReady || latest.isEnded)
+        c.togglePlay()
         interactionTick++
     }
 
@@ -273,6 +277,8 @@ fun PlayerScreen(
     val currentFeedback by rememberUpdatedState(feedback)
     val gestures = remember(c, activity) {
         object : PlayerGestureHandler {
+            override fun acceptsDoubleTap() = !locked && currentSettings.gestureDoubleTap
+
             override fun onTap() {
                 controlsVisible = !controlsVisible
                 interactionTick++
@@ -280,12 +286,11 @@ fun PlayerScreen(
             override fun onDoubleTap(side: Side) {
                 if (locked || !currentSettings.gestureDoubleTap) { onTap(); return }
                 val seconds = currentSettings.doubleTapSeekSeconds
-                when (side) {
-                    Side.LEFT -> { c.seekBy(-seconds * 1000L); hud = Hud.DoubleTap(false, seconds) }
-                    Side.RIGHT -> { c.seekBy(seconds * 1000L); hud = Hud.DoubleTap(true, seconds) }
-                    Side.CENTER -> { currentToggle(); return }
-                }
+                if (side == Side.CENTER) { currentToggle(); return }
                 currentFeedback.select()
+                val forward = side == Side.RIGHT
+                hud = Hud.DoubleTap(forward, seconds)
+                c.seekBy((if (forward) seconds else -seconds) * 1000L)
                 interactionTick++
             }
             override fun onLongPressStart() {
@@ -314,8 +319,8 @@ fun PlayerScreen(
             }
             override fun onHorizontalDragEnd(cancelled: Boolean) {
                 if (!cancelled && scrubPreviewMs >= 0 && hud is Hud.Seek) {
-                    c.seekTo(scrubPreviewMs)
                     currentFeedback.select()
+                    c.seekTo(scrubPreviewMs)
                     interactionTick++
                 } else if (hud is Hud.Seek) hud = null
                 scrubPreviewMs = -1
@@ -394,7 +399,7 @@ fun PlayerScreen(
         }
 
         if (!bridge.inPictureInPicture) {
-            SubtitleOverlay(overlay, settings.subtitleStyle, liftForControls = controlsVisible && !locked)
+            PlaybackCaptions(viewModel, settings.subtitleStyle, liftForControls = controlsVisible && !locked)
             if (settings.showSpectrum && shadow == null) {
                 com.parallax.player.ui.audio.SpectrumAnalyzer(
                     viewModel.controller.audioTap,
@@ -443,7 +448,7 @@ fun PlayerScreen(
                         mode = settings.controlMode,
                         skipSeconds = settings.skipSeconds,
                         watched = watched,
-                        momentPositions = moments.map { it.startMs },
+                        momentPositions = remember(moments) { moments.map { it.startMs } },
                         scrubPreviewMs = scrubPreviewMs,
                         onBack = onClose,
                         onPanel = { panel = it; feedback.select(); interactionTick++ },
@@ -469,9 +474,9 @@ fun PlayerScreen(
                             }
                         },
                         onTogglePlay = ::togglePlayback,
-                        onSkip = { c.seekBy(it); feedback.select(); interactionTick++ },
+                        onSkip = { feedback.select(); c.seekBy(it); interactionTick++ },
                         onSeekPreview = { scrubPreviewMs = it },
-                        onSeekCommit = { c.seekTo(it); scrubPreviewMs = -1; feedback.select(); interactionTick++ },
+                        onSeekCommit = { feedback.select(); c.seekTo(it); scrubPreviewMs = -1; interactionTick++ },
                         onSeekCancel = { scrubPreviewMs = -1 },
                         onMicroscope = if (state.uri == null || state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME) null
                             else { ms -> feedback.hold(); microscopeAt = ms },
@@ -548,6 +553,7 @@ fun PlayerScreen(
             )
         }
     } else if (panel != PlayerPanel.NONE) {
+        val dialogue by viewModel.dialogue.collectAsStateWithLifecycle()
         PlayerPanelSheet(
             panel = panel,
             state = state,
@@ -569,6 +575,16 @@ fun PlayerScreen(
             onDismiss = { panel = PlayerPanel.NONE },
         )
     }
+}
+
+@Composable
+private fun PlaybackCaptions(
+    viewModel: PlayerViewModel,
+    style: com.parallax.player.data.settings.SubtitleStyle,
+    liftForControls: Boolean,
+) {
+    val overlay by viewModel.overlay.collectAsStateWithLifecycle()
+    SubtitleOverlay(overlay, style, liftForControls)
 }
 
 private val SUBTITLE_TYPES = arrayOf("application/x-subrip", "text/vtt", "text/*", "application/octet-stream", "*/*")

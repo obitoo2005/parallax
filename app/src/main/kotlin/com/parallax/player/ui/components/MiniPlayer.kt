@@ -21,6 +21,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parallax.player.playback.PlaybackProgress
@@ -79,8 +82,8 @@ fun MiniPlayer(
         }
         IconButton(onClick = onToggle) {
             Icon(
-                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(if (state.isPlaying) R.string.cd_pause else R.string.cd_play),
+                if (state.playWhenReady && !state.isEnded) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(if (state.playWhenReady && !state.isEnded) R.string.cd_pause else R.string.cd_play),
                 tint = p.textPrimary,
             )
         }
@@ -99,8 +102,14 @@ fun MiniPlayer(
 @Composable
 private fun MiniTime(progress: StateFlow<PlaybackProgress>, durationMs: Long?) {
     val prog by progress.collectAsStateWithLifecycle()
+    val secondsMs by remember(progress) {
+        derivedStateOf(structuralEqualityPolicy()) { prog.positionMs.let { if (it < 0) it else it / 1_000 * 1_000 } }
+    }
+    val label = remember(secondsMs, durationMs) {
+        "${Formatters.duration(secondsMs)} / ${Formatters.duration(durationMs)}"
+    }
     Text(
-        "${Formatters.duration(prog.positionMs)} / ${Formatters.duration(durationMs)}",
+        label,
         style = HudNumerals, color = LocalPalette.current.textSecondary,
     )
 }

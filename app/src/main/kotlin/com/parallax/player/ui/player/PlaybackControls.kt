@@ -1,9 +1,7 @@
 package com.parallax.player.ui.player
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,12 +43,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -247,23 +250,29 @@ private fun PlayButton(state: PlaybackUiState, compact: Boolean, onClick: () -> 
     val reduce = LocalReduceMotion.current
     val scale by animateFloatAsState(
         if (down && !reduce) 0.92f else 1f,
-        animationSpec = tween(if (reduce) 0 else if (down) 65 else 155), label = "play press",
+        animationSpec = tween(if (reduce) 0 else if (down) 45 else 105), label = "play press",
     )
     Box(
         Modifier.size(if (compact) 64.dp else 82.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape).background(Color.Black.copy(alpha = 0.44f))
-            .border(1.5.dp, Color.White.copy(alpha = 0.43f), CircleShape)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
+            .clip(CircleShape)
+            .clickable(interactionSource = source, indication = ripple(color = Color.White), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        if (state.isBuffering) {
-            CircularProgressIndicator(Modifier.fillMaxSize().padding(2.dp), color = Color.White, strokeWidth = 2.dp)
-        }
-        Crossfade(action, animationSpec = tween(if (reduce) 0 else 120), label = "play state") { current ->
+        // Only the visual shrinks: the touch and accessibility bounds stay the same.
+        Box(
+            Modifier.fillMaxSize()
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .background(Color.Black.copy(alpha = 0.44f), CircleShape)
+                .border(1.5.dp, Color.White.copy(alpha = 0.43f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (state.isBuffering) {
+                CircularProgressIndicator(Modifier.fillMaxSize().padding(2.dp), color = Color.White, strokeWidth = 2.dp)
+            }
+            // Match Media3 and the spoken label immediately, instead of overlapping both glyphs.
             Icon(
-                when (current) {
+                when (action) {
                     Transport.PAUSE -> Icons.Rounded.Pause
                     Transport.PLAY -> Icons.Rounded.PlayArrow
                     Transport.REPLAY -> Icons.Rounded.Replay
@@ -281,20 +290,25 @@ private fun SkipButton(forward: Boolean, seconds: Int, onClick: () -> Unit) {
     val label = stringResource(if (forward) R.string.cd_forward else R.string.cd_rewind, seconds)
     IconButton(onClick = onClick, modifier = Modifier.size(52.dp).semantics { contentDescription = label }) {
         Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize().graphicsLayer { scaleX = if (forward) 1f else -1f }) {
-                val d = size.minDimension
-                drawArc(
-                    color = Color.White, startAngle = -55f, sweepAngle = 325f, useCenter = false,
-                    topLeft = Offset(d * 0.12f, d * 0.12f), size = Size(d * 0.76f, d * 0.76f),
-                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
-                )
-                drawPath(Path().apply {
-                    moveTo(d * 0.46f, 0f)
-                    lineTo(d * 0.65f, d * 0.12f)
-                    lineTo(d * 0.46f, d * 0.24f)
-                    close()
-                }, Color.White)
-            }
+            Box(Modifier.fillMaxSize()
+                .graphicsLayer { scaleX = if (forward) 1f else -1f }
+                .drawWithCache {
+                    val d = size.minDimension
+                    val arrow = Path().apply {
+                        moveTo(d * 0.46f, 0f)
+                        lineTo(d * 0.65f, d * 0.12f)
+                        lineTo(d * 0.46f, d * 0.24f)
+                        close()
+                    }
+                    val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                    val start = Offset(d * 0.12f, d * 0.12f)
+                    val arc = Size(d * 0.76f, d * 0.76f)
+                    onDrawBehind {
+                        drawArc(Color.White, -55f, 325f, false, topLeft = start, size = arc, style = stroke)
+                        drawPath(arrow, Color.White)
+                    }
+                },
+            )
             Text(
                 seconds.toString(), color = Color.White, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clearAndSetSemantics {},
@@ -322,9 +336,10 @@ private fun SeekSection(
     onMicroscope: ((Long) -> Unit)?,
 ) {
     val progress by controller.progress.collectAsStateWithLifecycle()
-    val shownPosition = if (scrubPreviewMs >= 0) scrubPreviewMs else progress.positionMs
-    val start = if (precision) Formatters.precise(shownPosition) else Formatters.duration(shownPosition)
-    val end = Formatters.duration(durationMs)
+    val preview by rememberUpdatedState(scrubPreviewMs)
+    val position = remember(controller) { { if (preview >= 0) preview else progress.positionMs } }
+    val buffer = remember(controller) { { progress.bufferedMs } }
+    val end = remember(durationMs) { Formatters.duration(durationMs) }
     val label = MaterialTheme.typography.labelLarge.copy(
         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum", letterSpacing = 0.sp,
     )
@@ -333,7 +348,7 @@ private fun SeekSection(
         Column {
             if (separate) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(start, style = label, color = Color.White)
+                    SeekTime(position, precision, label)
                     Text(end, style = label, color = Color.White)
                 }
             }
@@ -342,9 +357,9 @@ private fun SeekSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!separate) Text(start, style = label, color = Color.White)
+                if (!separate) SeekTime(position, precision, label)
                 SeekBar(
-                    positionMs = shownPosition, durationMs = durationMs ?: 0, bufferedMs = progress.bufferedMs,
+                    positionMs = position, durationMs = durationMs ?: 0, bufferedMs = buffer,
                     watched = watched, markers = markers, abStart = abStart, abEnd = abEnd,
                     onPreview = onSeekPreview, onCommit = onSeekCommit, onCancel = onSeekCancel,
                     modifier = Modifier.weight(1f), onLongPress = onMicroscope,
@@ -354,6 +369,20 @@ private fun SeekSection(
             }
         }
     }
+}
+
+@Composable
+private fun SeekTime(position: () -> Long, precision: Boolean, label: androidx.compose.ui.text.TextStyle) {
+    val visibleTime by remember(position, precision) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            val ms = position()
+            if (precision || ms < 0) ms else ms / 1_000 * 1_000
+        }
+    }
+    val time = remember(visibleTime, precision) {
+        if (precision) Formatters.precise(visibleTime) else Formatters.duration(visibleTime)
+    }
+    Text(time, style = label, color = Color.White)
 }
 
 @Composable

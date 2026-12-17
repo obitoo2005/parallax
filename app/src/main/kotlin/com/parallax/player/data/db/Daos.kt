@@ -79,8 +79,13 @@ interface VideoDao {
     )
 }
 
+data class RememberedSubtitle(val videoId: Long, val subtitleUri: String)
+
 @Dao
 interface VideoStateDao {
+    @Query("SELECT videoId, subtitleUri FROM video_state WHERE videoId IN (:videoIds) AND subtitleUri IS NOT NULL")
+    suspend fun rememberedSubtitles(videoIds: List<Long>): List<RememberedSubtitle>
+
     @Query("SELECT * FROM video_state WHERE videoId = :videoId")
     suspend fun get(videoId: Long): VideoStateEntity?
 

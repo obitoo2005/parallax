@@ -42,9 +42,9 @@ import com.parallax.player.ui.theme.LocalReduceMotion
  */
 @Composable
 fun SeekBar(
-    positionMs: Long,
+    positionMs: () -> Long,
     durationMs: Long,
-    bufferedMs: Long,
+    bufferedMs: () -> Long,
     watched: List<TimeRange>,
     markers: List<Long>,
     abStart: Long?,
@@ -88,10 +88,11 @@ fun SeekBar(
             .semantics {
                 if (!enabled) return@semantics
                 contentDescription = label
-                stateDescription = Formatters.duration(positionMs)
-                progressBarRangeInfo = ProgressBarRangeInfo(positionMs.coerceIn(0, durationMs).toFloat(), 0f..durationMs.toFloat())
+                val at = positionMs()
+                stateDescription = Formatters.duration(at)
+                progressBarRangeInfo = ProgressBarRangeInfo(at.coerceIn(0, durationMs).toFloat(), 0f..durationMs.toFloat())
                 setProgress { target -> commit(target.toLong().coerceIn(0, durationMs)); true }
-                if (onLongPress != null) onLongClick(longPressLabel) { longPress?.invoke(positionMs); true }
+                if (onLongPress != null) onLongClick(longPressLabel) { longPress?.invoke(positionMs()); true }
             }
             .pointerInput(enabled, rtl, onLongPress != null) {
                 if (!enabled) return@pointerInput
@@ -136,12 +137,12 @@ fun SeekBar(
             if (x1 > x0) drawRoundRect(color, Offset(x0, cy - height / 2), Size(x1 - x0, height), CornerRadius(height / 2))
         }
         drawRoundRect(Color.White.copy(alpha = 0.18f), Offset(0f, cy - h / 2), Size(w, h), r)
-        span(0, bufferedMs, Color.White.copy(alpha = 0.16f))
+        span(0, bufferedMs(), Color.White.copy(alpha = 0.16f))
         watched.forEach { span(it.startMs, it.endMs, accent.copy(alpha = 0.32f)) }
+        val pos = if (dragging) dragMs else positionMs()
         if (abStart != null) {
-            span(abStart, abEnd ?: positionMs, Color.White.copy(alpha = 0.35f), h * 2.2f)
+            span(abStart, abEnd ?: pos, Color.White.copy(alpha = 0.35f), h * 2.2f)
         }
-        val pos = if (dragging) dragMs else positionMs
         span(0, pos, accent)
         markers.forEach { m ->
             drawCircle(Color.White, radius = 2.5.dp.toPx(), center = Offset(x(m), cy - h - 3.dp.toPx()))
