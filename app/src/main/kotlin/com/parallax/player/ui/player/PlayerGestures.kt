@@ -13,6 +13,7 @@ import kotlin.math.abs
 
 /** Callbacks for the player's gesture surface. Fractions are of the surface size. */
 interface PlayerGestureHandler {
+    fun acceptsDoubleTap(): Boolean
     fun onTap()
     fun onDoubleTap(side: Side)
     fun onLongPressStart()
@@ -58,10 +59,15 @@ fun Modifier.playerGestures(enabled: Boolean, handler: PlayerGestureHandler): Mo
             when (phase) {
                 null -> { // Long press: temporary speed boost until release.
                     handler.onLongPressStart()
-                    waitForAllUp()
-                    handler.onLongPressEnd()
+                    // Restore playback speed even if navigation or PiP cancels this pointer scope.
+                    try { waitForAllUp() } finally { handler.onLongPressEnd() }
                 }
                 FirstPhase.Up -> {
+                    // Waiting has no benefit when the gesture is disabled or the player is locked.
+                    if (!handler.acceptsDoubleTap()) {
+                        handler.onTap()
+                        return@awaitEachGesture
+                    }
                     val second = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) {
                         awaitFirstDown(requireUnconsumed = false)
                     }

@@ -2,11 +2,11 @@ package com.parallax.player.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.parallax.player.R
 import kotlinx.serialization.Serializable
@@ -37,9 +37,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class ParallelRoute(val firstVideoId: Long = -1L)
 
 enum class TopDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector) {
-    DISCOVER(DiscoverRoute, R.string.nav_discover, Icons.Rounded.AutoAwesome),
-    LIBRARY(LibraryRoute, R.string.nav_library, Icons.Rounded.VideoLibrary),
-    MOMENTS(MomentsRoute, R.string.nav_moments, Icons.Rounded.Bookmarks),
-    STUDIO(StudioRoute, R.string.nav_studio, Icons.Rounded.ContentCut),
-    SPACE(SpaceRoute, R.string.nav_space, Icons.Rounded.Person),
+    DISCOVER(DiscoverRoute, R.string.nav_discover, Icons.Outlined.Home),
+    LIBRARY(LibraryRoute, R.string.nav_library, Icons.Outlined.FolderOpen),
+    MOMENTS(MomentsRoute, R.string.nav_moments, Icons.Outlined.BookmarkBorder),
+    STUDIO(StudioRoute, R.string.nav_studio, Icons.Outlined.ContentCut),
+    SPACE(SpaceRoute, R.string.nav_space, Icons.Outlined.AccountCircle),
 }

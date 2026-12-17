@@ -4,6 +4,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.unit.dp
+import com.parallax.player.ui.components.ChoicePill
+import com.parallax.player.ui.feedback.LocalFeedback
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -27,7 +46,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parallax.core.format.Formatters
@@ -89,29 +106,36 @@ fun SpaceScreen(
     val s = settings ?: return LoadingState()
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        ScreenHeader(stringResource(R.string.nav_space))
+        ScreenHeader(stringResource(R.string.nav_space), showSearch = false) {
+            IconButton(onClick = onOpenPlaybackSettings) {
+                Icon(Icons.Outlined.Tune, stringResource(R.string.space_playback_settings), tint = p.textPrimary)
+            }
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            // Library summary, all measured.
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surfaceRaised).padding(16.dp)) {
-                Stat(stats.videoCount.toString(), pluralStringResource(R.plurals.stat_videos, stats.videoCount), Modifier.weight(1f))
-                Stat(Formatters.bytes(stats.totalBytes), stringResource(R.string.stat_storage), Modifier.weight(1f))
-                Stat(Formatters.duration(stats.watchedMs), stringResource(R.string.stat_watched), Modifier.weight(1f))
-                Stat(stats.momentCount.toString(), pluralStringResource(R.plurals.stat_moments, stats.momentCount), Modifier.weight(1f))
-            }
-            if (stats.unprobed > 0) {
-                Text(pluralStringResource(R.plurals.space_unprobed, stats.unprobed, stats.unprobed), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
-            }
-
+            Summary(stats)
             Section(stringResource(R.string.space_appearance))
             ThemePicker(s.themeKey) { key -> viewModel.update { it.copy(themeKey = key) } }
+            Spacer(Modifier.height(14.dp))
+            NavRow(stringResource(R.string.space_playback_settings), stringResource(R.string.space_playback_settings_body), Icons.Outlined.PlayArrow, onOpenPlaybackSettings)
+            NavRow(stringResource(R.string.dna_title), stringResource(R.string.dna_nav_body), Icons.Outlined.Tune, onOpenDna)
+            NavRow(stringResource(R.string.tm_title), stringResource(R.string.tm_nav_body), Icons.Outlined.History, onOpenTimeMachine)
+            NavRow(stringResource(R.string.parallel_title), stringResource(R.string.parallel_nav_body), Icons.Outlined.Compare, onOpenParallel)
+            NavRow(stringResource(R.string.vault_title), stringResource(R.string.vault_nav_body), Icons.Outlined.Lock, onOpenVault)
             Toggle(stringResource(R.string.setting_reduce_motion), s.reduceMotion) { v -> viewModel.update { it.copy(reduceMotion = v) } }
-
-            Section(stringResource(R.string.space_playback))
-            NavRow(stringResource(R.string.space_playback_settings), stringResource(R.string.space_playback_settings_body), onOpenPlaybackSettings)
-            NavRow(stringResource(R.string.dna_title), stringResource(R.string.dna_nav_body), onOpenDna)
-            NavRow(stringResource(R.string.tm_title), stringResource(R.string.tm_nav_body), onOpenTimeMachine)
-            NavRow(stringResource(R.string.parallel_title), stringResource(R.string.parallel_nav_body), onOpenParallel)
-            NavRow(stringResource(R.string.vault_title), stringResource(R.string.vault_nav_body), onOpenVault)
+            var extras by remember { mutableStateOf(false) }
+            Box {
+                NavRow(stringResource(R.string.lp_more_themes), Palettes.byKey(s.themeKey).name, Icons.Outlined.Palette) { extras = true }
+                DropdownMenu(expanded = extras, onDismissRequest = { extras = false }) {
+                    Palettes.all.forEach { palette ->
+                        DropdownMenuItem(
+                            text = { Text(palette.name) },
+                            leadingIcon = { Box(Modifier.size(22.dp).background(palette.background, CircleShape).border(2.dp, palette.accent, CircleShape)) },
+                            trailingIcon = { if (s.themeKey == palette.key) Icon(Icons.Outlined.Check, null) },
+                            onClick = { viewModel.update { it.copy(themeKey = palette.key) }; extras = false },
+                        )
+                    }
+                }
+            }
 
             Section(stringResource(R.string.space_library))
             NavRow(
@@ -122,8 +146,11 @@ fun SpaceScreen(
                     is ScanState.Failed -> sc.message
                     ScanState.Idle -> stringResource(R.string.space_rescan_body)
                 },
-                onRescan,
+                Icons.Outlined.Refresh, onRescan,
             )
+            if (stats.unprobed > 0) {
+                Text(pluralStringResource(R.plurals.space_unprobed, stats.unprobed, stats.unprobed), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
+            }
             if (hidden.isNotEmpty()) {
                 Text(pluralStringResource(R.plurals.space_hidden, hidden.size, hidden.size), style = MaterialTheme.typography.titleSmall, color = p.textPrimary, modifier = Modifier.padding(top = 12.dp))
                 hidden.forEach { v ->
@@ -136,12 +163,12 @@ fun SpaceScreen(
 
             Section(stringResource(R.string.space_privacy))
             Toggle(stringResource(R.string.setting_history), s.historyEnabled, stringResource(R.string.setting_history_body)) { v -> viewModel.update { it.copy(historyEnabled = v) } }
-            NavRow(stringResource(R.string.space_view_history), stringResource(R.string.space_view_history_body), onOpenHistory)
-            NavRow(stringResource(R.string.space_clear_history), stringResource(R.string.space_clear_history_body)) { confirmClear = true }
+            NavRow(stringResource(R.string.space_view_history), stringResource(R.string.space_view_history_body), Icons.Outlined.History, onOpenHistory)
+            NavRow(stringResource(R.string.space_clear_history), stringResource(R.string.space_clear_history_body), Icons.Outlined.DeleteOutline) { confirmClear = true }
             Text(stringResource(R.string.space_privacy_note), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(vertical = 8.dp))
 
             Section(stringResource(R.string.space_device))
-            NavRow(stringResource(R.string.space_capabilities), stringResource(R.string.space_capabilities_body), onOpenCapabilities)
+            NavRow(stringResource(R.string.space_capabilities), stringResource(R.string.space_capabilities_body), Icons.Outlined.Smartphone, onOpenCapabilities)
 
             Section(stringResource(R.string.space_about))
             Text(stringResource(R.string.space_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary)
@@ -160,31 +187,54 @@ fun SpaceScreen(
 }
 
 @Composable
-private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
-    val p = LocalPalette.current
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, color = p.textPrimary, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = p.textSecondary, maxLines = 1)
+private fun Summary(stats: SpaceStats) {
+    val metrics = listOf(
+        Triple(Icons.Outlined.PlayArrow, stats.videoCount.toString(), pluralStringResource(R.plurals.stat_videos, stats.videoCount)),
+        Triple(Icons.Outlined.Storage, Formatters.bytes(stats.totalBytes), stringResource(R.string.stat_storage)),
+        Triple(Icons.Outlined.Schedule, Formatters.duration(stats.watchedMs), stringResource(R.string.stat_watched)),
+        Triple(Icons.Outlined.BookmarkBorder, stats.momentCount.toString(), pluralStringResource(R.plurals.stat_moments, stats.momentCount)),
+    )
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().background(
+            Brush.linearGradient(listOf(Color(0xFF161616), Color(0xFF2C2B2B))), RoundedCornerShape(22.dp),
+        ).padding(horizontal = 8.dp, vertical = 20.dp),
+    ) {
+        val useTwo = maxWidth < 295.dp || LocalDensity.current.fontScale > 1.15f || metrics.any { it.second.length > 8 }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            metrics.chunked(if (useTwo) 2 else 4).forEach { group ->
+                Row(Modifier.fillMaxWidth()) {
+                    group.forEach { (icon, value, name) ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
+                            Text(value, style = MaterialTheme.typography.titleSmall, color = Color.White,
+                                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 9.dp))
+                            Text(name.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.76f), textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun Section(title: String) {
-    Text(
-        title.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalPalette.current.accent,
-        modifier = Modifier.padding(top = 24.dp, bottom = 6.dp),
-    )
+    Text(title, style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.textPrimary,
+        modifier = Modifier.padding(top = 22.dp, bottom = 10.dp))
 }
 
 @Composable
-private fun NavRow(title: String, body: String?, onClick: () -> Unit) {
+private fun NavRow(title: String, body: String?, icon: ImageVector, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary)
-            if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
+    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(RoundedCornerShape(16.dp))
+        .clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Icon(icon, null, tint = p.textPrimary, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
+            if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = p.textSecondary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = p.textSecondary)
     }
@@ -198,28 +248,36 @@ internal fun Toggle(title: String, checked: Boolean, body: String? = null, enabl
             Text(title, style = MaterialTheme.typography.bodyLarge, color = p.textPrimary)
             if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        val feedback = LocalFeedback.current
+        Switch(checked = checked, onCheckedChange = { feedback.toggle(it); onChange(it) }, enabled = enabled)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThemePicker(selected: String, onSelect: (String) -> Unit) {
     val p = LocalPalette.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Palettes.all.forEach { palette ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onSelect(palette.key) }) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(palette.background)
-                        .border(if (palette.key == selected) 2.dp else 1.dp, if (palette.key == selected) p.accent else p.hairline, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.size(16.dp).clip(CircleShape).background(palette.accent))
-                }
-                Text(palette.name, style = MaterialTheme.typography.labelMedium, color = if (palette.key == selected) p.textPrimary else p.textSecondary, modifier = Modifier.padding(top = 4.dp))
+    val feedback = LocalFeedback.current
+    Row(Modifier.fillMaxWidth().selectableGroup()) {
+        Palettes.appearances.forEach { palette ->
+            val active = palette.key == selected
+            val colors = when (palette) {
+                Palettes.Light -> listOf(Color.White, Color(0xFFFBF7F4))
+                Palettes.LiquidGlass -> listOf(Color(0xFF0E0E0F), Color(0xFF232323), Color(0xFFACA8A7))
+                Palettes.Frost -> listOf(Color.White, Color(0xFFCBD4DF), Color(0xFFF0F5FA))
+                else -> listOf(Color.Black, Color.Black)
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                    .selectable(active, role = Role.RadioButton, onClick = {
+                        if (!active) { feedback.select(); onSelect(palette.key) }
+                    }).padding(vertical = 4.dp),
+            ) {
+                Box(Modifier.size(50.dp)
+                    .border(if (active) 3.dp else 1.dp, if (active) p.textPrimary else p.hairline, CircleShape)
+                    .padding(if (active) 5.dp else 2.dp).background(Brush.verticalGradient(colors), CircleShape))
+                Text(palette.name, style = MaterialTheme.typography.labelMedium,
+                    color = if (active) p.textPrimary else p.textSecondary, modifier = Modifier.padding(top = 5.dp))
             }
         }
     }
@@ -248,7 +306,7 @@ fun PlaybackSettingsScreen(onBack: () -> Unit, viewModel: SpaceViewModel = hiltV
             Section(stringResource(R.string.settings_controls))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ControlMode.entries.forEach { m ->
-                    FilterChip(selected = s.controlMode == m, onClick = { viewModel.update { it.copy(controlMode = m) } }, label = { Text(stringResource(m.labelRes())) })
+                    ChoicePill(stringResource(m.labelRes()), s.controlMode == m) { viewModel.update { it.copy(controlMode = m) } }
                 }
             }
             SliderSetting(stringResource(R.string.setting_skip, s.skipSeconds), s.skipSeconds.toFloat(), 5f..60f, 10) { v -> viewModel.update { it.copy(skipSeconds = v.toInt()) } }

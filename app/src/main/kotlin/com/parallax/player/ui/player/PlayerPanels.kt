@@ -13,11 +13,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +63,7 @@ import com.parallax.player.data.settings.ControlMode
 import com.parallax.player.data.settings.VideoSurfaceKind
 import com.parallax.player.playback.PlaybackUiState
 import com.parallax.player.playback.TrackOption
+import com.parallax.player.ui.feedback.LocalFeedback
 import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
 
@@ -74,18 +82,34 @@ fun PlayerPanelSheet(
     onLoadSecondary: () -> Unit,
     onExport: () -> Unit,
     onOpenPanel: (PlayerPanel) -> Unit,
+    onRotate: () -> Unit,
+    onPip: () -> Unit,
+    onMoment: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val p = LocalPalette.current
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = panel == PlayerPanel.DIALOGUE || panel == PlayerPanel.XRAY || panel == PlayerPanel.PICTURE || panel == PlayerPanel.AUDIO)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = p.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        containerColor = p.surface,
+        contentColor = p.textPrimary,
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+    ) {
+        // Track lists, queue and subtitle tools own their scroll. Keep the other panels usable
+        // in landscape and at large system font sizes instead of clipping off their final actions.
+        val scroll = when (panel) {
+            PlayerPanel.MORE, PlayerPanel.SPEED, PlayerPanel.SLEEP, PlayerPanel.XRAY, PlayerPanel.SHADOW ->
+                Modifier.verticalScroll(rememberScrollState())
+            else -> Modifier
+        }
+        Column(Modifier.fillMaxWidth().then(scroll).padding(horizontal = 22.dp).padding(bottom = 24.dp)) {
             when (panel) {
                 PlayerPanel.AUDIO -> AudioPanel(state, settings, viewModel)
                 PlayerPanel.SUBTITLES -> SubtitlePanel(state, settings, dialogue, viewModel, onLoadSubtitle, onOpenPanel, onLoadSecondary, onExport)
                 PlayerPanel.SPEED -> SpeedPanel(state, viewModel)
                 PlayerPanel.SLEEP -> SleepPanel(state, viewModel, onDismiss)
-                PlayerPanel.MORE -> MorePanel(state, settings, viewModel, onOpenPanel)
+                PlayerPanel.MORE -> MorePanel(state, settings, viewModel, onOpenPanel, onRotate, onPip, onMoment)
                 PlayerPanel.DIALOGUE -> DialoguePanel(state, dialogue, viewModel)
                 PlayerPanel.QUEUE -> QueuePanel(state, viewModel)
                 PlayerPanel.XRAY -> XRayPanel(state, viewModel)
@@ -99,7 +123,11 @@ fun PlayerPanelSheet(
 
 @Composable
 internal fun PanelTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, color = LocalPalette.current.textPrimary, modifier = Modifier.padding(bottom = 12.dp))
+    Text(
+        text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+        color = LocalPalette.current.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(bottom = 16.dp),
+    )
 }
 
 @Composable
@@ -191,15 +219,16 @@ private fun ColumnScope.SubtitlePanel(
 @Composable
 private fun ColumnScope.SpeedPanel(state: PlaybackUiState, vm: PlayerViewModel) {
     val p = LocalPalette.current
+    val feedback = LocalFeedback.current
     PanelTitle(stringResource(R.string.panel_speed))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SPEEDS.forEach { s ->
-            FilterChip(selected = state.speed == s, onClick = { vm.controller.setSpeed(s) }, label = { Text("${s}×") })
+            FilterChip(selected = state.speed == s, onClick = { feedback.select(); vm.controller.setSpeed(s) }, label = { Text("${s}×") })
         }
     }
     var fine by remember(state.speed) { mutableFloatStateOf(state.speed) }
     Text(stringResource(R.string.speed_fine, "%.2f".format(fine)), style = MaterialTheme.typography.bodySmall, color = p.textSecondary, modifier = Modifier.padding(top = 12.dp))
-    Slider(value = fine, onValueChange = { fine = (it * 20).toInt() / 20f }, valueRange = 0.25f..4f, onValueChangeFinished = { vm.controller.setSpeed(fine) })
+    Slider(value = fine, onValueChange = { fine = (it * 20).toInt() / 20f }, valueRange = 0.25f..4f, onValueChangeFinished = { feedback.select(); vm.controller.setSpeed(fine) })
     if (state.videoId != null) {
         TextButton(onClick = { vm.controller.setSpeed(state.speed, rememberForVideo = true) }) {
             Text(stringResource(R.string.speed_remember))
@@ -231,15 +260,50 @@ private fun ColumnScope.SleepPanel(state: PlaybackUiState, vm: PlayerViewModel, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.MorePanel(state: PlaybackUiState, settings: AppSettings, vm: PlayerViewModel, onOpenPanel: (PlayerPanel) -> Unit) {
+private fun ColumnScope.MorePanel(
+    state: PlaybackUiState,
+    settings: AppSettings,
+    vm: PlayerViewModel,
+    onOpenPanel: (PlayerPanel) -> Unit,
+    onRotate: () -> Unit,
+    onPip: () -> Unit,
+    onMoment: () -> Unit,
+) {
     val p = LocalPalette.current
-    PanelTitle(stringResource(R.string.panel_more))
+    val feedback = LocalFeedback.current
+    PanelTitle(if (state.title.isBlank()) stringResource(R.string.panel_more) else state.title)
+    Row(
+        Modifier.fillMaxWidth().background(p.surfaceRaised, RoundedCornerShape(24.dp)),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        IconButton(onClick = { feedback.select(); vm.controller.previous() }) {
+            Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous))
+        }
+        IconButton(onClick = { feedback.select(); onRotate() }) {
+            Icon(Icons.Outlined.ScreenRotation, stringResource(R.string.cd_rotate))
+        }
+        IconButton(onClick = { feedback.select(); onMoment() }) {
+            Icon(Icons.Outlined.BookmarkAdd, stringResource(R.string.cd_save_moment))
+        }
+        IconButton(onClick = { feedback.select(); onPip() }) {
+            Icon(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.cd_pip))
+        }
+        IconButton(onClick = { feedback.select(); vm.controller.next() }, enabled = state.hasNext) {
+            Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next))
+        }
+    }
+    if (settings.controlMode == ControlMode.MINIMAL) {
+        OptionRow(stringResource(R.string.cd_audio), false) { onOpenPanel(PlayerPanel.AUDIO) }
+        OptionRow(stringResource(R.string.cd_subtitles), false) { onOpenPanel(PlayerPanel.SUBTITLES) }
+        OptionRow(stringResource(R.string.cd_speed), false, detail = "${state.speed}×") { onOpenPanel(PlayerPanel.SPEED) }
+    }
+    HorizontalDivider(color = p.hairline, modifier = Modifier.padding(vertical = 16.dp))
     Text(stringResource(R.string.more_control_mode), style = MaterialTheme.typography.titleSmall, color = p.textPrimary)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ControlMode.entries.forEach { m ->
             FilterChip(
                 selected = settings.controlMode == m,
-                onClick = { vm.updateSettings { it.copy(controlMode = m) } },
+                onClick = { feedback.select(); vm.updateSettings { it.copy(controlMode = m) } },
                 label = { Text(stringResource(m.labelRes())) },
             )
         }

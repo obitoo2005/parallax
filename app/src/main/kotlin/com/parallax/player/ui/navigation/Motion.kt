@@ -9,63 +9,64 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.parallax.player.ui.theme.LocalReduceMotion
 
-/** Material's emphasized curves: a quick start that settles gently. */
-private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+private val Settle = CubicBezierEasing(0.16f, 0.82f, 0.26f, 1f)
+private val Depart = CubicBezierEasing(0.32f, 0f, 0.68f, 0.48f)
 
 /**
- * How screens move. Switching tabs is a short cross-fade; opening a screen slides it in a short
- * way from the reading direction while it fades in; the player rises from below. Everything is
- * short (under 300 ms) so it never feels like waiting. With Reduce motion on, screens only fade.
+ * Refresh primary tabs without sliding two entire grids at once. Nested pages still travel a
+ * little in the reading direction, with a fixed dp offset to avoid long sweeps on tablets.
+ * Leave the actual video plane in place: HDR SurfaceView is not a regular Compose layer.
  */
-class ScreenMotion(private val reduce: Boolean, private val rtl: Boolean) {
-    private val dir = if (rtl) -1 else 1
-
-    private fun NavDestination.isTop() = TopDestination.entries.any { top -> hierarchy.any { it.hasRoute(top.route::class) } }
-    private fun NavDestination.isPlayer() = hasRoute(PlayerRoute::class)
-
-    fun enter(from: NavDestination, to: NavDestination): EnterTransition = when {
-        reduce -> fadeIn(tween(120))
-        from.isTop() && to.isTop() -> fadeIn(tween(200, delayMillis = 60))
-        to.isPlayer() -> slideInVertically(tween(320, easing = EmphasizedDecelerate)) { it / 5 } + fadeIn(tween(220))
-        else -> slideInHorizontally(tween(320, easing = EmphasizedDecelerate)) { dir * it / 10 } + fadeIn(tween(220))
+class ScreenMotion(private val reduce: Boolean, private val travel: Int) {
+    private fun NavDestination.isTab() = TopDestination.entries.any { top ->
+        hierarchy.any { it.hasRoute(top.route::class) }
     }
 
-    fun exit(from: NavDestination, to: NavDestination): ExitTransition = when {
-        reduce -> fadeOut(tween(90))
-        from.isTop() && to.isTop() -> fadeOut(tween(90))
-        to.isPlayer() -> fadeOut(tween(160)) + scaleOut(tween(200), targetScale = 0.97f)
-        else -> slideOutHorizontally(tween(200, easing = EmphasizedAccelerate)) { -dir * it / 20 } + fadeOut(tween(160))
+    fun enter(from: NavDestination, to: NavDestination) = appear(from, to, back = false)
+    fun exit(from: NavDestination, to: NavDestination) = disappear(from, to, back = false)
+    fun popEnter(from: NavDestination, to: NavDestination) = appear(from, to, back = true)
+    fun popExit(from: NavDestination, to: NavDestination) = disappear(from, to, back = true)
+
+    private fun appear(from: NavDestination, to: NavDestination, back: Boolean): EnterTransition {
+        if (reduce) return EnterTransition.None
+        if (to.hasRoute(PlayerRoute::class)) return fadeIn(tween(160))
+        if (from.hasRoute(PlayerRoute::class)) {
+            return fadeIn(tween(150)) + scaleIn(tween(235, easing = Settle), initialScale = 0.984f)
+        }
+        if (from.isTab() && to.isTab()) return fadeIn(tween(105), initialAlpha = 0.80f)
+        val offset = if (back) -travel / 2 else travel
+        return fadeIn(tween(160)) +
+            slideInHorizontally(tween(245, easing = Settle)) { offset }
     }
 
-    fun popEnter(from: NavDestination, to: NavDestination): EnterTransition = when {
-        reduce -> fadeIn(tween(120))
-        from.isPlayer() -> fadeIn(tween(220)) + scaleIn(tween(260, easing = EmphasizedDecelerate), initialScale = 0.97f)
-        else -> slideInHorizontally(tween(300, easing = EmphasizedDecelerate)) { -dir * it / 20 } + fadeIn(tween(220))
-    }
-
-    fun popExit(from: NavDestination, to: NavDestination): ExitTransition = when {
-        reduce -> fadeOut(tween(90))
-        from.isPlayer() -> slideOutVertically(tween(220, easing = EmphasizedAccelerate)) { it / 5 } + fadeOut(tween(180))
-        else -> slideOutHorizontally(tween(200, easing = EmphasizedAccelerate)) { dir * it / 10 } + fadeOut(tween(150))
+    private fun disappear(from: NavDestination, to: NavDestination, back: Boolean): ExitTransition {
+        if (reduce) return ExitTransition.None
+        if (from.hasRoute(PlayerRoute::class)) return fadeOut(tween(135))
+        if (to.hasRoute(PlayerRoute::class)) {
+            return fadeOut(tween(150)) + scaleOut(tween(180, easing = Depart), targetScale = 0.984f)
+        }
+        if (from.isTab() && to.isTab()) return ExitTransition.None
+        val offset = if (back) travel else -travel / 2
+        return fadeOut(tween(140)) + slideOutHorizontally(tween(175, easing = Depart)) { offset }
     }
 }
 
 @Composable
 fun rememberScreenMotion(): ScreenMotion {
     val reduce = LocalReduceMotion.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return remember(reduce, rtl) { ScreenMotion(reduce, rtl) }
+    val dir = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val travel = with(LocalDensity.current) { 28.dp.roundToPx() } * dir
+    return remember(reduce, travel) { ScreenMotion(reduce, travel) }
 }

@@ -51,6 +51,15 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
+        // A release-speed preview that can be installed next to the real app without
+        // replacing its signing key, media library, settings or local database.
+        create("review") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".review"
+            versionNameSuffix = "-review"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {

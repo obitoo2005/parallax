@@ -79,8 +79,8 @@ internal fun ShadowControls(
             modifier = Modifier.align(Alignment.Center).size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)),
         ) {
             Icon(
-                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                stringResource(if (state.isPlaying) R.string.cd_pause else R.string.cd_play),
+                if (state.playWhenReady && !state.isEnded) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                stringResource(if (state.playWhenReady && !state.isEnded) R.string.cd_pause else R.string.cd_play),
                 tint = dim, modifier = Modifier.size(com.parallax.player.ui.theme.IconSizes.Hero),
             )
         }

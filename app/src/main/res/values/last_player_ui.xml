@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lp_new">New</string>
+    <string name="lp_all">All</string>
+    <string name="lp_highlights">Highlights</string>
+    <string name="lp_continue">Continue Watching</string>
+    <string name="lp_recent">Recently Added</string>
+    <string name="lp_activity">Library activity</string>
+    <string name="lp_empty_activity">New additions and playback activity will appear here.</string>
+    <string name="lp_empty_shelf">Nothing here yet</string>
+    <string name="lp_continue_tip">Start watching a video to pick it up here.</string>
+    <string name="lp_new_tip">Videos added in the last 14 days will appear here.</string>
+    <string name="lp_highlights_tip">Favorites, replays and memories will appear here.</string>
+    <string name="lp_play_next">Play next</string>
+    <string name="lp_add_queue">Add to queue</string>
+    <string name="lp_added_queue">Added to queue</string>
+    <string name="lp_save_moment">Add to Moments</string>
+    <string name="lp_file_info">File info</string>
+    <string name="lp_more_themes">More themes</string>
+    <string name="lp_studio_intro">Create new files from your videos.\nOriginals are never changed.</string>
+    <string name="lp_studio_footer">Last Player Studio · Non-destructive editing</string>
+    <string name="lp_trim_info">Save a part of a video</string>
+    <string name="lp_contact_info">One picture with frames across the video</string>
+    <string name="lp_share_error">Could not share this video.</string>
+</resources>

@@ -34,7 +34,7 @@ data class SubtitleStyle(
 )
 
 data class AppSettings(
-    val themeKey: String = "glass",
+    val themeKey: String = "light",
     val controlMode: ControlMode = ControlMode.STANDARD,
     val skipSeconds: Int = 10,
     val doubleTapSeekSeconds: Int = 10,
@@ -61,7 +61,7 @@ data class AppSettings(
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     val librarySort: SortField = SortField.DATE_ADDED,
     val librarySortDescending: Boolean = true,
-    val libraryLayout: LibraryLayout = LibraryLayout.GRID,
+    val libraryLayout: LibraryLayout = LibraryLayout.LIST,
     val reduceMotion: Boolean = false,
     /** Analyse unanalysed videos while charging. Off by default to spare the battery. */
     val analyzeInBackground: Boolean = false,
