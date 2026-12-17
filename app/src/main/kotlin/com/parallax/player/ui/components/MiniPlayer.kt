@@ -58,7 +58,7 @@ fun MiniPlayer(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .glassSurface(p, RoundedCornerShape(20.dp))
+            .glassSurface(p, RoundedCornerShape(22.dp), elevation = 10.dp)
             .drawBehind {
                 val h = 2.dp.toPx()
                 // Read here, in drawing, so the bar moves without rebuilding the row.

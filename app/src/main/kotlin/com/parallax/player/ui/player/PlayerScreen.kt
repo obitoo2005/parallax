@@ -101,6 +101,8 @@ import com.parallax.player.ui.theme.HudNumerals
 import com.parallax.player.ui.theme.LocalPalette
 import com.parallax.player.ui.theme.IconSizes
 import com.parallax.player.ui.theme.glassSurface
+import com.parallax.player.ui.theme.liquidPress
+import com.parallax.player.ui.theme.backdropSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -370,7 +372,14 @@ fun PlayerScreen(
             )
         }
 
-        BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+        // The glass controls blur the video itself, where the video is drawn in a way that can be recorded.
+        val videoBackdrop = remember { com.parallax.player.ui.theme.BackdropState() }
+        val canBlurVideo = settings.surfaceKind == VideoSurfaceKind.TEXTURE && com.parallax.player.ui.theme.BlurSupported
+        BoxWithConstraints(
+            Modifier.fillMaxSize().clipToBounds()
+                .then(if (canBlurVideo) Modifier.backdropSource(videoBackdrop) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
             val screenRatio = maxWidth / maxHeight
             val videoRatio = when (fit) {
                 FitMode.RATIO_16_9 -> 16f / 9f
@@ -440,6 +449,7 @@ fun PlayerScreen(
                     controlsVisible, enter = fadeIn(), exit = fadeOut(),
                     modifier = Modifier.graphicsLayer { alpha = if (room != null) 1f - 0.7f * settings.shadowDarkness else 1f },
                 ) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.parallax.player.ui.theme.LocalBackdrop provides (if (canBlurVideo) videoBackdrop else null)) {
                     Controls(
                         state = state,
                         mode = settings.controlMode,
@@ -464,6 +474,7 @@ fun PlayerScreen(
                         onMicroscope = if (state.uri == null || state.uri?.scheme == com.parallax.player.vault.VAULT_SCHEME) null else { ms -> microscopeAt = ms },
                         controller = c,
                     )
+                    }
                 }
             }
 
@@ -691,7 +702,7 @@ private fun Controls(
             if (!minimal) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
-                        .glassSurface(Palettes.Player, RoundedCornerShape(28.dp), tintAlpha = 0.42f)
+                        .glassSurface(Palettes.Player, RoundedCornerShape(28.dp), fallbackTint = 0.42f)
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
@@ -727,10 +738,16 @@ private fun speedText(speed: Float): String =
 /** A round see-through button over the video, like the mockup's glass circles. */
 @Composable
 private fun GlassCircle(icon: ImageVector, contentDescription: String, size: Dp, iconSize: Dp, onClick: () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         Modifier.size(size)
-            .glassSurface(Palettes.Player, CircleShape, tintAlpha = 0.38f)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
+            .liquidPress(press, pressedScale = 1.12f)
+            .glassSurface(Palettes.Player, CircleShape, fallbackTint = 0.38f)
+            .clickable(
+                interactionSource = press,
+                indication = androidx.compose.material3.ripple(color = Color.White),
+                role = Role.Button, onClickLabel = contentDescription, onClick = onClick,
+            )
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {

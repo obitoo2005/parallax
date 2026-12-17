@@ -139,7 +139,7 @@ fun VideoActionsSheet(video: LibraryVideo?, onDismiss: () -> Unit, handlers: Vid
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 10.dp)
-                    .glassSurface(p, RoundedCornerShape(30.dp))
+                    .glassSurface(p, RoundedCornerShape(30.dp), blur = 22.dp, elevation = 24.dp)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragEnd = { if (dragged > 120f) onDismiss(); dragged = 0f },
