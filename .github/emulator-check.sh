@@ -48,15 +48,18 @@ adb shell monkey -p "$PKG" --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 \
   --throttle 120 -s 1234 -v 2500 > monkey.txt 2>&1 || true
 adb logcat -d > logcat.txt
 
-# Small copies of the screenshots in the log, so they can be checked without the artifact.
+# Copies of the screenshots in the log, so they can be checked without the artifact.
+IM=""
+command -v magick >/dev/null 2>&1 && IM="magick"
+[ -z "$IM" ] && command -v convert >/dev/null 2>&1 && IM="convert"
+echo "Screenshots: $(ls shots 2>/dev/null | tr '\n' ' ') (resizer: ${IM:-none})"
 for f in shots/*.png; do
   [ -s "$f" ] || continue
-  if command -v convert >/dev/null 2>&1; then
-    convert "$f" -resize 360x -quality 62 "${f%.png}.jpg" 2>/dev/null || continue
-    echo "SHOT-BEGIN $(basename "${f%.png}")"
-    base64 -w 0 "${f%.png}.jpg"; echo
-    echo "SHOT-END"
-  fi
+  out="$f"
+  if [ -n "$IM" ] && $IM "$f" -resize 360x -quality 62 "${f%.png}.jpg" 2>/dev/null; then out="${f%.png}.jpg"; fi
+  echo "SHOT-BEGIN $(basename "${f%.png}")"
+  base64 -w 0 "$out"; echo
+  echo "SHOT-END"
 done
 
 failed=0
